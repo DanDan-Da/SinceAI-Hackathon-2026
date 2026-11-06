@@ -14,3 +14,7 @@
 | 2026-11-06 | Stream ownership: Danial = drawings (A+C), Leevi = documents (D) + report | 2-person team | Claude |
 | 2026-11-06 | Use the repo's existing `src/{extract,engine,explain,app}` layout instead of `plimsoll/…` | Already scaffolded; matches AGENTS.md | Claude |
 | 2026-11-06 | Dana V stays the primary demo ship; RCRV = stretch S4 (needs OCR) | RCRV GA PDFs have no text layer | Claude |
+| 2026-11-07 | Python 3.12 selected by the owner; Danial R1/R2, Leevi R3/R4 confirmed | Current user instruction; no collaborator actions needed | Danial |
+| 2026-11-07 | Bundle a working Dana V copy in the private team repo | Owner explicitly requested the PDF in GitHub; overrides earlier link-only plan, not a public redistribution licence | Danial |
+| 2026-11-07 | Finding v1 uses five verdicts with evidence and edition required; low-margin PASS carries a warning | Shared contract for both streams; full ShipModel is not frozen yet | Codex |
+| 2026-11-07 | R1 benchmark uses verified historical MSC.216(82) text, with explicit applicability, L/FP and bow assumptions | Primary source found; avoid claiming current statutory compliance from a GA alone | Codex |
