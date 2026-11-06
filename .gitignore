@@ -3,3 +3,9 @@ work/
 .env
 __pycache__/
 .DS_Store
+designs/*.pdf
+.claude/hooks/guard.log
+*.pyc
+.pytest_cache/
+.codex/
+CLAUDE_SETUP_HANDOFF.md
