@@ -57,6 +57,6 @@ Always include `--verify`: its default mode writes a checksum manifest. Codex do
 - The project and tests explicitly read/write UTF-8, including reports on Windows hosts using a legacy default encoding.
 - A symlink-escape test is skipped only when Windows reports privilege error 1314; Developer Mode enables the test without administrator rights. Other tests still run.
 - The Claude guard parses Bash commands. Testing that parser on Windows is not a security audit of native PowerShell commands or Windows ACLs. The app does not require Claude or that hook; its output is restricted to `work/`.
-- GitHub Actions runs Python 3.12 tests and the offline demo on both Windows and Ubuntu. Check the PR's **Python compatibility** jobs for the actual native runner results.
+- A Windows/Ubuntu Python 3.12 workflow is prepared locally (`codex/windows-ci-workflow`), but GitHub rejected publication because the current OAuth token lacks `workflow` scope. Native Windows CI has not run yet. The local suite passes, including an emulated Windows cp1252 encoding regression. Authorize the workflow scope before publishing the prepared workflow.
 
 Python reference: https://docs.python.org/3.12/library/venv.html
