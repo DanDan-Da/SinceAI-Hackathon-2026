@@ -5,13 +5,13 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
-from pydantic import ValidationError
+from pymupdf import FileDataError, EmptyFileError
 
 from src.app.paths import PROJECT_ROOT, work_path
 from src.app.report import write_report
 from src.engine.model import Finding
 from src.engine.r1 import evaluate
-from src.extract.dana_v import DanaDrawing, ExtractionError, extract_dana_v
+from src.extract.dana_v import DanaDrawing, extract_dana_v
 
 app = typer.Typer(no_args_is_help=True, help='Plimsoll: evidence-backed, offline drawing checks.')
 
@@ -51,7 +51,7 @@ def demo(output_dir: Annotated[Path, typer.Option(help='Output inside work/.')] 
     try:
         drawing = DanaDrawing.model_validate_json((PROJECT_ROOT/'data/extracted/dana-v.json').read_text())
         emit(PROJECT_ROOT/'data/samples/dana-v.pdf', drawing, output_dir, True, what_if_frame)
-    except (OSError, ValueError, ValidationError) as exc:
+    except (OSError, ValueError, FileDataError, EmptyFileError) as exc:
         invalid(exc)
 
 
@@ -64,7 +64,7 @@ def ingest(pdf: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
         output = output_folder(output_dir)
         work_path(output/'extraction.json').write_text(drawing.model_dump_json(indent=2)+'\n')
         typer.echo(f'Extracted {len(drawing.bulkheads)} WT marks: {output / "extraction.json"}')
-    except (OSError, ValueError, ExtractionError) as exc:
+    except (OSError, ValueError, FileDataError, EmptyFileError) as exc:
         invalid(exc)
 
 
@@ -76,7 +76,7 @@ def check(pdf: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
     """Extract and check R1. Unconfirmed statutory basis returns NOT_EVALUABLE."""
     try:
         emit(pdf, extract_dana_v(pdf), output_dir, assume_demo_basis, what_if_frame)
-    except (OSError, ValueError, ValidationError) as exc:
+    except (OSError, ValueError, FileDataError, EmptyFileError) as exc:
         invalid(exc)
 
 

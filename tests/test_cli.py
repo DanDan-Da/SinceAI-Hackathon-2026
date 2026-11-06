@@ -94,3 +94,12 @@ def test_output_symlink_cannot_escape_work_folder(output_dir, tmp_path):
     result = CliRunner().invoke(cli(), ['demo', '--output-dir', str(link)])
     assert result.exit_code == 2
     assert list(tmp_path.iterdir()) == []
+
+
+def test_unreadable_pdf_is_an_explicit_input_error_not_a_traceback(output_dir, tmp_path):
+    bad = tmp_path / 'broken.pdf'
+    bad.write_bytes(b'not a PDF')
+    result = CliRunner().invoke(cli(), ['check', str(bad), '--output-dir', str(output_dir)])
+    assert result.exit_code == 2, result.output
+    assert 'Cannot evaluate:' in result.output
+    assert not (output_dir/'findings.json').exists()
