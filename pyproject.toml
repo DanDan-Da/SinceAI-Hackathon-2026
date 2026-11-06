@@ -1,0 +1,13 @@
+[project]
+name = "sinceai-hackathon-2026"
+version = "0.1.0"
+description = "Since AI hackathon: Meyer's Challenge"
+requires-python = ">=3.12,<3.13"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
