@@ -16,7 +16,7 @@ def rule():
 
 
 def drawing(**changes):
-    data = json.loads(DATA.read_text()) | changes
+    data = json.loads(DATA.read_text(encoding='utf-8')) | changes
     return DanaDrawing.model_validate(data)
 
 

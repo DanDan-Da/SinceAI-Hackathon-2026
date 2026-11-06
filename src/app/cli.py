@@ -28,8 +28,8 @@ def emit(pdf: Path, drawing: DanaDrawing, output_dir: Path, assume_demo_basis: b
         raise ValueError('PDF hash differs from the reviewed extraction')
     finding = evaluate(drawing, assume_demo_basis=assume_demo_basis, what_if_frame=what_if_frame)
     output = output_folder(output_dir)
-    work_path(output/'extraction.json').write_text(drawing.model_dump_json(indent=2)+'\n')
-    work_path(output/'findings.json').write_text(json.dumps([finding.model_dump(mode='json')], indent=2)+'\n')
+    work_path(output/'extraction.json').write_text(drawing.model_dump_json(indent=2)+'\n', encoding='utf-8')
+    work_path(output/'findings.json').write_text(json.dumps([finding.model_dump(mode='json')], indent=2)+'\n', encoding='utf-8')
     write_report(pdf, drawing, finding, output)
     typer.echo(f'R1 {finding.verdict}: {finding.arithmetic}')
     typer.echo(f'Report: {output / "report.html"}')
@@ -49,7 +49,7 @@ def demo(output_dir: Annotated[Path, typer.Option(help='Output inside work/.')] 
          what_if_frame: Annotated[float | None, typer.Option(help='Hypothetical collision-bulkhead frame.')] = None):
     """Run the reviewed Dana V benchmark under the explicitly labelled demo assumptions."""
     try:
-        drawing = DanaDrawing.model_validate_json((PROJECT_ROOT/'data/extracted/dana-v.json').read_text())
+        drawing = DanaDrawing.model_validate_json((PROJECT_ROOT/'data/extracted/dana-v.json').read_text(encoding='utf-8'))
         emit(PROJECT_ROOT/'data/samples/dana-v.pdf', drawing, output_dir, True, what_if_frame)
     except (OSError, ValueError, FileDataError, EmptyFileError) as exc:
         invalid(exc)
@@ -62,7 +62,7 @@ def ingest(pdf: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
     try:
         drawing = extract_dana_v(pdf)
         output = output_folder(output_dir)
-        work_path(output/'extraction.json').write_text(drawing.model_dump_json(indent=2)+'\n')
+        work_path(output/'extraction.json').write_text(drawing.model_dump_json(indent=2)+'\n', encoding='utf-8')
         typer.echo(f'Extracted {len(drawing.bulkheads)} WT marks: {output / "extraction.json"}')
     except (OSError, ValueError, FileDataError, EmptyFileError) as exc:
         invalid(exc)

@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 SAMPLE = Path(__file__).parents[1] / 'data/samples/dana-v.pdf'
-GOLDEN = json.loads((Path(__file__).parent / 'golden/dana-v.json').read_text())
+GOLDEN = json.loads((Path(__file__).parent / 'golden/dana-v.json').read_text(encoding='utf-8'))
 
 
 def extractor():

@@ -6,18 +6,34 @@ The demo runs offline from a bundled drawing and reviewed extracted facts. It ne
 
 ## Install
 
-Install **Git** and **Python 3.12**, then clone the shared repository and run these commands from its root (macOS/Linux):
+Install **Git** and **64-bit Python 3.12**. The current implementation is on [PR #1](https://github.com/DanDan-Da/SinceAI-Hackathon-2026/pull/1), branch `codex/r1-dana-v`; use that branch until it is merged into main.
+
+### Windows (PowerShell or Command Prompt)
+
+```powershell
+git clone --branch codex/r1-dana-v https://github.com/DanDan-Da/SinceAI-Hackathon-2026.git
+cd SinceAI-Hackathon-2026
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m src.app demo
+```
+
+In PowerShell, open the report with `Invoke-Item .\work\demo\report.html`, or double-click it in File Explorer. No activation script, execution-policy change, Git Bash or WSL is needed. See [Windows commands and troubleshooting](docs/WINDOWS.md) for tests, extraction and the hypothetical FAIL demo.
+
+### macOS / Linux
 
 ```sh
-git clone https://github.com/DanDan-Da/SinceAI-Hackathon-2026.git
+git clone --branch codex/r1-dana-v https://github.com/DanDan-Da/SinceAI-Hackathon-2026.git
 cd SinceAI-Hackathon-2026
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-On Windows, use `py -3.12 -m venv .venv`, then `.venv\Scripts\python` instead of `.venv/bin/python`. Dependencies are pinned in `requirements.txt`, exported from `uv.lock`. If you already use uv, `uv sync --locked` replaces the venv/install steps. Network is needed for installation, not for the demo.
+PyMuPDF, Pydantic and Typer are listed in `pyproject.toml` and pinned with their dependencies in `requirements.txt` (exported from `uv.lock`). If you already use uv, `uv sync --locked` replaces the venv/install steps. Installation needs network access; the bundled Dana V demo does not need PDF downloads.
 
 ## Run: one command
+
+macOS/Linux examples follow. On Windows, use `.\.venv\Scripts\python.exe` in place of `.venv/bin/python`.
 
 ```sh
 .venv/bin/python -m src.app demo

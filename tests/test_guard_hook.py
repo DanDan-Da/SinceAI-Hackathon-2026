@@ -9,7 +9,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 HOOK = ROOT / ".claude" / "hooks" / "guard_designs.py"
-D = str(ROOT / "designs")
+D = (ROOT / "designs").as_posix()  # Bash syntax even when pytest runs on Windows
 
 
 def run(tool, tool_input, cwd=ROOT):

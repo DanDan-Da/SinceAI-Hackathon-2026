@@ -54,7 +54,7 @@ def write_report(pdf: Path, drawing: DanaDrawing, finding: Finding, output_dir: 
         png = pixmap.tobytes('png')
     overview, detail = overlay(drawing, finding, png), overlay(drawing, finding, png, detail=True)
     work_path(output_dir/'profile.png').write_bytes(png)
-    work_path(output_dir/'overlay.svg').write_text(overview)
+    work_path(output_dir/'overlay.svg').write_text(overview, encoding='utf-8')
     measured = '—' if finding.measured_value is None else f'{finding.measured_value:.2f} m'
     margin = '—' if finding.margin is None else f'{finding.margin:+.2f} m'
     assumptions = ''.join(f'<li>{escape(a)}</li>' for a in finding.assumptions)
@@ -103,4 +103,4 @@ Dashed guide: evaluated frame position, not a traced structural boundary.</p></s
 WT labels were visually checked by Codex; marine-engineer sign-off remains open.</p></section>
 <footer class="muted">Offline report · no external assets or AI calls · originals unchanged · R1 position only</footer>
 </main></body></html>'''
-    work_path(output_dir/'report.html').write_text(html)
+    work_path(output_dir/'report.html').write_text(html, encoding='utf-8')
