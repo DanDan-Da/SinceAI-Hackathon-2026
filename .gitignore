@@ -9,3 +9,6 @@ designs/*.pdf
 .pytest_cache/
 .codex/
 CLAUDE_SETUP_HANDOFF.md
+
+# Large third-party design downloads (305 MB .nwd); never commit or zip
+Meyer Files/

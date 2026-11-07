@@ -102,7 +102,7 @@ wt_label_regex: '^W\.?T\.?$'
 |---|---|---|
 | PDF primitives + layers | **PyMuPDF** (`get_drawings()` exposes the `layer` per path; `get_ocgs()`) | Verified on all three GAs. AGPL; alternative pypdfium2 for a licence-clean Meyer build |
 | Text tables (PERSEUS) | PyMuPDF words + small custom parsers | pdfplumber as fallback |
-| OCR (stretch: GO SARS, 9281 frame digits) | tesseract (installed) on a crop render | Only after the MVP |
+| OCR (stretch: GO SARS, 9281 frame digits) | tesseract (NOT installed on the dev Mac as of 2026-11-07; install it or use the click-to-calibrate overlay) on a crop render | Only after the MVP |
 | Geometry | Shapely 2 | Compartment intervals, bbox containment |
 | Models / CLI | Pydantic v2, Typer | Typed, JSON-schema export |
 | Report | Jinja2 → **single self-contained HTML** with an inline PNG/SVG of the page + SVG overlays + ~150 lines vanilla JS (zoom, slider) | Works offline, no server, trivially "deployable" |
