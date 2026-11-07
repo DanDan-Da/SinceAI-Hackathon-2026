@@ -80,3 +80,38 @@ def test_window_and_drawing_envelope_share_the_same_engine_formula():
 def test_invalid_hypothetical_position_is_rejected(frame):
     with pytest.raises(ValueError):
         rule().evaluate(drawing(), assume_demo_basis=True, what_if_frame=frame)
+
+
+# --- Finding v2: R1 states its inputs and mode ---
+
+def by_name(result):
+    return {i.name: i for i in result.inputs}
+
+
+def test_default_check_is_an_assessment_listing_what_blocks_a_verdict():
+    result = rule().evaluate(drawing())
+    assert result.mode == 'ASSESSMENT'
+    assert result.verdict == 'NOT_EVALUABLE'
+    inputs = by_name(result)
+    assert inputs['frame_spacing'].status == 'CONFIRMED'
+    assert inputs['statutory_length'].status == 'ASSUMED'
+    assert {'statutory_length', 'fp_position', 'collision_bulkhead_identity',
+            'bow_reference', 'applicability'} <= set(result.missing_inputs)
+    assert 'frame_spacing' not in result.missing_inputs
+
+
+def test_demo_basis_is_a_benchmark_with_assumed_inputs_and_steps():
+    result = rule().evaluate(drawing(), assume_demo_basis=True)
+    assert result.mode == 'BENCHMARK'
+    assert result.verdict == 'PASS'
+    assert by_name(result)['statutory_length'].value == 67.4
+    assert by_name(result)['collision_bulkhead_frame'].value == 102
+    assert result.arithmetic_steps
+    assert result.drawing_location.frame == 102
+
+
+def test_benchmark_missing_lpp_is_listed_as_missing():
+    result = rule().evaluate(drawing(lpp_m=None), assume_demo_basis=True)
+    assert result.verdict == 'NOT_EVALUABLE'
+    assert by_name(result)['statutory_length'].status == 'MISSING'
+    assert 'statutory_length' in result.missing_inputs

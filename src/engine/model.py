@@ -4,6 +4,8 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Verdict = Literal['PASS', 'FAIL', 'WARN', 'NOT_APPLICABLE', 'NOT_EVALUABLE']
+Mode = Literal['ASSESSMENT', 'BENCHMARK']
+InputStatus = Literal['CONFIRMED', 'ASSUMED', 'MISSING']
 Nonempty = Annotated[str, Field(min_length=1)]
 BBox = tuple[float, float, float, float]
 
@@ -35,9 +37,36 @@ class Evidence(StrictModel):
         return self
 
 
+class Input(StrictModel):
+    """One rule input with its provenance. CONFIRMED = read from a cited source;
+    ASSUMED = a stated value not established by a source; MISSING = no value."""
+    name: Nonempty
+    value: float | str | None
+    unit: str | None = None
+    status: InputStatus
+    required: bool = True
+    source: Evidence | None = None
+    note: str | None = None
+
+    @model_validator(mode='after')
+    def status_matches_value(self):
+        if self.status == 'CONFIRMED' and (self.source is None or self.value is None):
+            raise ValueError(f'CONFIRMED input {self.name!r} needs a value and a source')
+        if self.status == 'ASSUMED' and self.value is None:
+            raise ValueError(f'ASSUMED input {self.name!r} needs the assumed value')
+        if self.status == 'MISSING' and self.value is not None:
+            raise ValueError(f'MISSING input {self.name!r} cannot carry a value')
+        return self
+
+
 class Finding(StrictModel):
     rule_id: Nonempty
     verdict: Verdict
+    mode: Mode = 'ASSESSMENT'
+    inputs: tuple[Input, ...] = ()
+    missing_inputs: tuple[str, ...] = ()
+    arithmetic_steps: tuple[str, ...] = ()
+    drawing_location: Evidence | None = None
     clause: Nonempty
     rule_edition: Nonempty
     rule_source: Nonempty
@@ -52,3 +81,19 @@ class Finding(StrictModel):
     evidence: Annotated[tuple[Evidence, ...], Field(min_length=1)]
     confidence: Annotated[float, Field(ge=0, le=1)]
     warnings: tuple[str, ...] = ()
+
+    @model_validator(mode='after')
+    def gate_on_input_status(self):
+        # ASSESSMENT: only CONFIRMED required inputs may support a verdict.
+        # BENCHMARK: ASSUMED is allowed (labelled), MISSING never is.
+        blocked = ('ASSUMED', 'MISSING') if self.mode == 'ASSESSMENT' else ('MISSING',)
+        blocking = [i.name for i in self.inputs if i.required and i.status in blocked]
+        if not blocking or self.verdict == 'NOT_APPLICABLE':
+            return self
+        if self.verdict != 'NOT_EVALUABLE':
+            raise ValueError(f'{self.mode} finding with {"/".join(blocked)} required inputs '
+                             f'{blocking} must be NOT_EVALUABLE, not {self.verdict}')
+        unlisted = [n for n in blocking if n not in self.missing_inputs]
+        if unlisted:
+            raise ValueError(f'missing_inputs must list every blocking input; absent: {unlisted}')
+        return self

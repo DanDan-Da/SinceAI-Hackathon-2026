@@ -65,6 +65,13 @@ def write_report(pdf: Path, drawing: DanaDrawing, finding: Finding, output_dir: 
     rows = ''.join(f'<tr><td>{escape(e.document)}</td><td>{e.page}</td>'
                    f'<td>{escape('—' if e.frame is None else f'{e.frame:g}')}</td><td>{escape(location(e))}</td>'
                    f'<td>{escape(e.quote or e.method)}</td></tr>' for e in finding.evidence)
+    def value(i):
+        return '—' if i.value is None else f'{i.value:g}' if isinstance(i.value, float) else str(i.value)
+    input_rows = ''.join(f'<tr><td>{escape(i.name)}</td><td>{escape(value(i))} {escape(i.unit or "")}</td>'
+                         f'<td class="{i.status}">{i.status}{"" if i.required else " (optional)"}</td>'
+                         f'<td>{escape(i.note or "")}</td></tr>' for i in finding.inputs)
+    steps = ''.join(f'<li><code>{escape(t)}</code></li>' for t in finding.arithmetic_steps)
+    blockers = ''.join(f'<li>{escape(t)}</li>' for t in finding.missing_inputs)
     scenario = 'HYPOTHETICAL' if any('HYPOTHETICAL' in a for a in finding.assumptions) else 'AS-DRAWN MARKERS'
     html = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -82,21 +89,24 @@ svg{{display:block;width:100%;height:auto;background:white}} .drawing{{padding:1
 .detail{{max-width:760px;margin:auto}} code{{font:14px ui-monospace,monospace;overflow-wrap:anywhere}}
 .warning{{color:#815716;font-weight:650}} li{{margin:9px 0;line-height:1.45}}
 table{{border-collapse:collapse;width:100%;font-size:13px}} td,th{{text-align:left;border-bottom:1px solid #dde5e7;padding:10px}}
+.CONFIRMED{{color:#0f766e;font-weight:650}} .ASSUMED{{color:#815716;font-weight:650}} .MISSING{{color:#b91c1c;font-weight:650}}
 .scroll{{overflow:auto}} .muted{{color:#536672;font-size:13px}} a{{color:#0f766e}}
 @media(max-width:650px){{main{{padding:20px 12px}}h1{{font-size:28px}}section{{padding:16px}}.summary{{gap:10px}}.metric{{font-size:22px}}}}
 </style></head><body><main>
 <header><div class="brand">PLIMSOLL / R1</div><h1>The rule, drawn onto Dana V.</h1>
 <p>Collision-bulkhead longitudinal position · {scenario} · drawing page {drawing.page}</p></header>
-<div class="basis"><strong>BENCHMARK ONLY</strong> · {escape(finding.applicability_reason.removeprefix('BENCHMARK ONLY: '))}</div>
+<div class="basis"><strong>{finding.mode}</strong> · {escape(finding.applicability_reason.removeprefix('BENCHMARK ONLY: '))}</div>
 <div class="summary"><div><div class="label">NUMERIC RESULT</div><div class="metric {finding.verdict}">{finding.verdict}</div></div>
 <div><div class="label">AFT OF ASSUMED FP</div><div class="metric">{measured}</div></div>
 <div><div class="label">SIGNED MARGIN</div><div class="metric">{margin}</div></div></div>
 {warnings}<section><h2>Clause & arithmetic</h2><p><strong>{escape(finding.clause)}</strong> · {escape(finding.limit)}</p>
-<p><code>{escape(finding.arithmetic)}</code></p><p class="muted">{escape(finding.rule_edition)} · Source grade: {finding.source_grade}
+<p><code>{escape(finding.arithmetic)}</code></p>{f'<ol>{steps}</ol>' if steps else ''}<p class="muted">{escape(finding.rule_edition)} · Source grade: {finding.source_grade}
 · <a href="{SOURCE_URL}">Primary text, PDF page 110</a></p></section>
 <section class="drawing"><h2>Profile overview</h2>{overview}<p class="muted">Green band: allowed longitudinal interval under the benchmark basis.
 Dashed guide: evaluated frame position, not a traced structural boundary.</p></section>
 <section><h2>Bow detail</h2><div class="detail">{detail}</div></section>
+<section><h2>Inputs ({finding.mode.lower()} mode)</h2><div class="scroll"><table><thead><tr><th>Input</th><th>Value</th><th>Status</th><th>Note</th></tr></thead><tbody>{input_rows}</tbody></table></div>
+{f'<p><strong>Blocking a real verdict:</strong></p><ul>{blockers}</ul>' if blockers else ''}</section>
 <section><h2>Assumptions to confirm</h2><ul>{assumptions or '<li>Statutory basis has not been established.</li>'}</ul></section>
 <section><h2>Source evidence</h2><div class="scroll"><table><thead><tr><th>Document</th><th>Page</th><th>Frame</th><th>Bbox (PDF pt)</th><th>Quote / method</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="muted">SHA-256: <code>{drawing.sha256}</code><br>Confidence {finding.confidence:.2f} describes extraction, not compliance probability.

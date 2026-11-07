@@ -52,3 +52,97 @@ def test_missing_data_status_is_available_to_all_rule_owners():
     m = models()
     result = finding(m, verdict='NOT_EVALUABLE', measured_value=None, arithmetic='L is missing')
     assert result.verdict == 'NOT_EVALUABLE'
+
+
+# --- Finding v2: mode, input provenance and the ASSESSMENT gate ---
+
+def confirmed(m, name='frame_spacing', value=0.6):
+    return m.Input(name=name, value=value, unit='m', status='CONFIRMED', source=evidence(m))
+
+
+def assumed(m, name='statutory_length'):
+    return m.Input(name=name, value=67.4, unit='m', status='ASSUMED', source=evidence(m),
+                   note='Approximated by drawing LPP')
+
+
+def missing(m, name='freeboard_draught'):
+    return m.Input(name=name, value=None, unit='m', status='MISSING')
+
+
+def test_default_mode_is_assessment():
+    assert finding(models()).mode == 'ASSESSMENT'
+
+
+def test_confirmed_input_requires_a_source_and_value():
+    m = models()
+    with pytest.raises(ValidationError):
+        m.Input(name='L', value=67.4, unit='m', status='CONFIRMED')
+    with pytest.raises(ValidationError):
+        m.Input(name='L', value=None, unit='m', status='CONFIRMED', source=evidence(m))
+
+
+def test_missing_input_cannot_carry_a_value_and_assumed_needs_one():
+    m = models()
+    with pytest.raises(ValidationError):
+        m.Input(name='L', value=67.4, unit='m', status='MISSING')
+    with pytest.raises(ValidationError):
+        m.Input(name='L', value=None, unit='m', status='ASSUMED')
+
+
+@pytest.mark.parametrize('verdict', ['PASS', 'FAIL', 'WARN'])
+@pytest.mark.parametrize('blocker', [assumed, missing])
+def test_assessment_with_assumed_or_missing_required_input_cannot_decide(verdict, blocker):
+    m = models()
+    with pytest.raises(ValidationError, match='NOT_EVALUABLE'):
+        finding(m, verdict=verdict, inputs=(confirmed(m), blocker(m)),
+                missing_inputs=(blocker(m).name,))
+
+
+def test_assessment_not_evaluable_must_list_every_blocking_input():
+    m = models()
+    inputs = (confirmed(m), assumed(m), missing(m))
+    with pytest.raises(ValidationError, match='missing_inputs'):
+        finding(m, verdict='NOT_EVALUABLE', measured_value=None, inputs=inputs,
+                missing_inputs=('statutory_length',))
+    ok = finding(m, verdict='NOT_EVALUABLE', measured_value=None, inputs=inputs,
+                 missing_inputs=('statutory_length', 'freeboard_draught', 'Calibration residual too high'))
+    assert ok.missing_inputs[-1] == 'Calibration residual too high'
+
+
+def test_optional_assumed_input_does_not_block_assessment():
+    m = models()
+    optional = assumed(m).model_copy(update={'required': False})
+    assert finding(m, inputs=(confirmed(m), optional)).verdict == 'PASS'
+
+
+def test_assessment_with_all_inputs_confirmed_may_pass():
+    m = models()
+    result = finding(m, inputs=(confirmed(m), confirmed(m, 'statutory_length', 67.4)))
+    assert result.verdict == 'PASS'
+    assert result.missing_inputs == ()
+
+
+def test_benchmark_may_decide_on_assumed_inputs_but_not_on_missing_ones():
+    m = models()
+    result = finding(m, mode='BENCHMARK', inputs=(confirmed(m), assumed(m)))
+    assert result.verdict == 'PASS'
+    with pytest.raises(ValidationError, match='NOT_EVALUABLE'):
+        finding(m, mode='BENCHMARK', inputs=(confirmed(m), missing(m)),
+                missing_inputs=('freeboard_draught',))
+
+
+def test_not_applicable_is_allowed_regardless_of_inputs():
+    m = models()
+    result = finding(m, verdict='NOT_APPLICABLE', measured_value=None, inputs=(missing(m),))
+    assert result.verdict == 'NOT_APPLICABLE'
+
+
+def test_v2_fields_round_trip_through_json():
+    m = models()
+    result = finding(m, mode='BENCHMARK', inputs=(confirmed(m), assumed(m)),
+                     arithmetic_steps=('d = 67.40 - 102 * 0.60', 'd = 6.20 m'),
+                     drawing_location=evidence(m))
+    restored = m.Finding.model_validate_json(result.model_dump_json())
+    assert restored == result
+    assert restored.inputs[1].status == 'ASSUMED'
+    assert restored.drawing_location.frame == 102
