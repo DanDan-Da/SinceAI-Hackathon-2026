@@ -95,3 +95,25 @@ def test_possible_and_certain_windows_match_the_hand_computed_dana_frames(tmp_pa
     # x in 0-4 m: lowest low edge 3.37-1.011, highest high edge 6.37; AP datum: frame = (67.4 - p) / 0.6
     assert js['window']['possible'] == pytest.approx([(67.4 - 6.37) / .6, (67.4 - 2.359) / .6], abs=1e-6)
     assert js['window']['certain'] == pytest.approx([(67.4 - 5.359) / .6, (67.4 - 3.37) / .6], abs=1e-6)
+
+
+def test_page_source_never_prints_a_bare_verdict_for_a_result(r1):
+    """Every place the page shows a verdict must go through label(), so assumed inputs can never render a final PASS/FAIL."""
+    html = (STATIC / 'overlay.html').read_text(encoding='utf-8')
+    assert 'hereL' in html and 'robL' in html and 'label(rob.verdict, ASSUMED)' in html
+    assert "' + hereV + ' ' +" not in html and "+ rob.verdict + (rob.margin" not in html
+
+
+def test_candidate_frames_are_not_listed_as_assumptions_about_the_ship(r1):
+    """A scanned frame is a hypothesis being tested, not an assumed fact of the ship file."""
+    p = payload('ships/rcrv_revJ.yaml', r1, [2, 3, 4, 5])
+    assert not any('collision_bulkhead_frame' in a for a in p['assumed'])
+    assert not any('collision_bulkhead_frame' in s for s in p['settle_with'])
+    assert any('55..61 m' in a for a in p['assumed'])
+    dana = payload('ships/dana-v.yaml', r1, [101, 102])          # there the bulkhead identity IS assumed (A3)
+    assert any('collision_bulkhead_frame' in a for a in dana['assumed'])
+
+
+def test_page_has_zoom_and_staggers_frame_labels():
+    html = (STATIC / 'overlay.html').read_text(encoding='utf-8')
+    assert 'id="zoom"' in html and 'id="stage"' in html

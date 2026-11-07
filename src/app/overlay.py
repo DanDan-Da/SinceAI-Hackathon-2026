@@ -29,7 +29,7 @@ def build_payload(rule: Rule, ship: Ship, frames: list[int], overrides: dict | N
                   mode: Mode | None = None) -> dict:
     facts = describe(rule, ship, overrides)
     rows = scan(rule, ship, frames, overrides, mode) if rule.scan_input else []
-    first = (rows[0] if rows else check(rule, ship, overrides, mode)).finding
+    base = check(rule, ship, overrides, mode).finding          # the ship file's own assumptions, not the scanned frame
     return {
         'ship': ship.name, 'status': ship.status, 'mode': mode or ship.mode, 'frames': list(frames),
         'rule': {'id': rule.id, 'title': rule.title, 'clause': rule.clause, 'edition': rule.edition,
@@ -38,8 +38,8 @@ def build_payload(rule: Rule, ship: Ship, frames: list[int], overrides: dict | N
                  'margin': rule.margin, 'overlay': rule.overlay.model_dump() if rule.overlay else None,
                  'scan_input': rule.scan_input},
         'facts': facts,
-        'assumed': [_assumed_text(i) for i in first.inputs if i.status in ('ASSUMED', 'RANGE')],
-        'settle_with': list(first.settle_with),
+        'assumed': [_assumed_text(i) for i in base.inputs if i.status in ('ASSUMED', 'RANGE')],
+        'settle_with': list(base.settle_with),
         'missing': [n for n, f in facts.items() if f['kind'] == 'missing' and n != rule.scan_input],
         'scan': [{'frame': r.frame, 'outcome': r.outcome, 'pass_when': r.pass_when, 'margin': r.finding.margin,
                   'missing_inputs': list(r.finding.missing_inputs)} for r in rows],

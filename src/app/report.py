@@ -120,6 +120,9 @@ def write_report(pdf: Path, drawing: DanaDrawing, finding: Finding, output_dir: 
                          f'<td>{escape(i.note or "")}</td></tr>' for i in finding.inputs)
     steps = ''.join(f'<li><code>{escape(t)}</code></li>' for t in finding.arithmetic_steps)
     blockers = ''.join(f'<li>{escape(t)}</li>' for t in finding.missing_inputs)
+    # A final PASS/FAIL needs every input verified; the A1-A4 benchmark assumptions are not verified facts.
+    assumed_basis = any(i.status in ('ASSUMED', 'RANGE') for i in finding.inputs)
+    shown_verdict = f'PROVISIONAL {finding.verdict}' if assumed_basis and finding.verdict in ('PASS', 'FAIL') else finding.verdict
     scenario = 'HYPOTHETICAL' if any('HYPOTHETICAL' in a for a in finding.assumptions) else 'AS-DRAWN MARKERS'
     html = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -137,14 +140,14 @@ svg{{display:block;width:100%;height:auto;background:white}} .drawing{{padding:1
 .detail{{max-width:760px;margin:auto}} code{{font:14px ui-monospace,monospace;overflow-wrap:anywhere}}
 .warning{{color:#815716;font-weight:650}} li{{margin:9px 0;line-height:1.45}}
 table{{border-collapse:collapse;width:100%;font-size:13px}} td,th{{text-align:left;border-bottom:1px solid #dde5e7;padding:10px}}
-.CONFIRMED{{color:#0f766e;font-weight:650}} .ASSUMED{{color:#815716;font-weight:650}} .MISSING{{color:#b91c1c;font-weight:650}}
+.prov{{font-style:italic;font-weight:500;border:1px dashed currentColor;padding:2px 8px}} .CONFIRMED{{color:#0f766e;font-weight:650}} .ASSUMED{{color:#815716;font-weight:650}} .MISSING{{color:#b91c1c;font-weight:650}}
 .scroll{{overflow:auto}} .muted{{color:#536672;font-size:13px}} a{{color:#0f766e}}
 @media(max-width:650px){{main{{padding:20px 12px}}h1{{font-size:28px}}section{{padding:16px}}.summary{{gap:10px}}.metric{{font-size:22px}}}}
 </style></head><body><main>
 <header><div class="brand">PLIMSOLL / R1</div><h1>The rule, drawn onto Dana V.</h1>
 <p>Collision-bulkhead longitudinal position · {scenario} · drawing page {drawing.page}</p></header>
 <div class="basis"><strong>{finding.mode}</strong> · {escape(finding.applicability_reason.removeprefix('BENCHMARK ONLY: '))}</div>
-<div class="summary"><div><div class="label">NUMERIC RESULT</div><div class="metric {finding.verdict}">{finding.verdict}</div></div>
+<div class="summary"><div><div class="label">NUMERIC RESULT</div><div class="metric {finding.verdict}{' prov' if assumed_basis else ''}">{shown_verdict}</div></div>
 <div><div class="label">AFT OF ASSUMED FP</div><div class="metric">{measured}</div></div>
 <div><div class="label">SIGNED MARGIN</div><div class="metric">{margin}</div></div></div>
 {warnings}<section><h2>Clause & arithmetic</h2><p><strong>{escape(finding.clause)}</strong> · {escape(finding.limit)}</p>

@@ -246,3 +246,13 @@ def test_overlay_rejects_bad_input_explicitly(output_dir):
     assert run_overlay(output_dir, '--frames', 'a,b').exit_code == 2
     assert run_overlay(output_dir, '--rule', 'R99').exit_code == 2
     assert run_overlay(output_dir, '--page', '9').exit_code == 2
+
+
+def test_legacy_demo_report_never_shows_a_bare_pass_while_inputs_are_assumed(output_dir):
+    result = CliRunner().invoke(cli(), ['demo', '--output-dir', str(output_dir)])
+    assert result.exit_code == 0, result.output
+    html = (output_dir/'report.html').read_text(encoding='utf-8')
+    assert 'class="metric PASS prov">PROVISIONAL PASS<' in html          # R1: assumptions A1-A4 are not verified facts
+    assert 'R1 PROVISIONAL PASS' in result.output
+    hypo = CliRunner().invoke(cli(), ['demo', '--what-if-frame', '101', '--output-dir', str(output_dir)])
+    assert 'R1 PROVISIONAL FAIL' in hypo.output

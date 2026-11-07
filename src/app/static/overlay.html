@@ -12,7 +12,7 @@ section{background:color-mix(in srgb,var(--bg) 40%,white 60%);border:1px solid v
 label{display:block;font-size:13px;margin:8px 0 2px}input[type=number],input[type=text],select{width:100%;padding:6px;font:inherit;border:1px solid var(--line);background:transparent;color:inherit}
 input[type=range]{width:100%}button{font:inherit;padding:6px 12px;border:1px solid var(--teal);background:transparent;color:var(--teal);cursor:pointer;margin:4px 6px 4px 0}
 button.on{background:var(--teal);color:#fff}.wrap{position:relative;overflow:auto;border:1px solid var(--line);background:#fff}
-.wrap img{display:block;width:100%;height:auto}.wrap svg{position:absolute;left:0;top:0;width:100%;height:100%;cursor:crosshair}
+.stage{position:relative;width:100%}.wrap img{display:block;width:100%;height:auto}.wrap svg{position:absolute;left:0;top:0;width:100%;height:100%;cursor:crosshair}
 .PASS{color:var(--teal);font-weight:650}.FAIL{color:var(--red);font-weight:650}.DEPENDS_ON{color:var(--amber);font-weight:650}
 .prov{font-style:italic;font-weight:500;border:1px dashed currentColor;padding:1px 6px}
 .settle li{margin:4px 0}
@@ -30,7 +30,7 @@ tr.sel{background:color-mix(in srgb,var(--teal) 10%,transparent)}code{font:12.5p
 <div id="zeroBox"><label for="zero">Frame 0 convention (a ship-file setting; flip it to see the effect)</label><select id="zero"></select></div></div></section>
 <section><h2>2. Unknown values: drag to explore</h2><div class="grid" id="sliders"></div>
 <p class="muted">Pale band: every position the window can take over the full ranges. Solid band: positions legal for every value in the ranges. Dashed: the window at the sliders.</p></section>
-<section><div class="wrap" id="wrap"><img id="drawing" alt="Rendered drawing" src="__IMAGE__"><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg></div></section>
+<section><label for="zoom">Zoom</label><input id="zoom" type="range" min="100" max="500" value="100"><div class="wrap" id="wrap"><div id="stage" class="stage"><img id="drawing" alt="Rendered drawing" src="__IMAGE__"><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg></div></div></section>
 <section class="settle"><h2>What would settle it</h2><p class="muted" id="assumedHead"></p><ul id="assumed"></ul><p class="muted">Documents that would verify the assumed values:</p><ul id="settle"></ul></section>
 <section><h2>3. Candidate frames</h2><div class="grid"><div><label for="newFrame">Add a frame number</label><input id="newFrame" type="number" step="any"></div><div style="align-self:end"><button id="add">Add</button></div></div>
 <table><thead><tr><th>Frame</th><th>At the sliders (exploration)</th><th>Over the whole assumed ranges</th><th>Engine (Python)</th></tr></thead><tbody id="rows"></tbody></table></section>
@@ -121,10 +121,11 @@ function draw() {
       const hereV = here.ok ? 'PASS' : 'FAIL', hereL = label(hereV, ASSUMED), robL = label(rob.verdict, ASSUMED);
       if (calibrated()) {
         svg.appendChild(el('line', {x1: px(f), x2: px(f), y1: 0, y2: H(), stroke: COLORS[rob.verdict], 'stroke-width': 3, 'stroke-dasharray': ASSUMED && rob.verdict !== 'DEPENDS_ON' ? '14 8' : '0', 'vector-effect': 'non-scaling-stroke'}));
-        svg.appendChild(el('text', {x: px(f) + 6, y: 60 + (state.frames.indexOf(f) % 5) * Math.max(22, H() / 40), fill: COLORS[rob.verdict], 'font-size': Math.max(18, H() / 45), 'font-weight': 700}, f + ' ' + label(rob.verdict, ASSUMED).toLowerCase().replace('provisional ', 'prov. ')));
+        svg.appendChild(el('text', {x: px(f) + 6, y: 60 + state.frames.indexOf(f) * Math.max(24, H() / 34), fill: COLORS[rob.verdict], 'font-size': Math.max(18, H() / 50), 'font-weight': 700}, f + ' ' + label(rob.verdict, ASSUMED).toLowerCase().replace('provisional ', 'prov. ')));
       }
       const tr = document.createElement('tr'); if (state.selected === f) tr.className = 'sel';
-      tr.innerHTML = '<td></td><td class="' + hereV + '">' + hereV + ' ' + fmt(here.margin ?? 0) + ' m</td><td class="' + rob.verdict + '">' + rob.verdict + (rob.margin != null ? ' ' + fmt(rob.margin) + ' m' : '') + '</td><td></td>';
+      const prov = ASSUMED ? ' prov' : '';
+      tr.innerHTML = '<td></td><td class="' + hereV + prov + '">' + hereL + ' ' + fmt(here.margin ?? 0) + ' m</td><td class="' + rob.verdict + (rob.verdict === 'DEPENDS_ON' ? '' : prov) + '">' + robL + (rob.margin != null ? ' ' + fmt(rob.margin) + ' m' : '') + '</td><td></td>';
       tr.children[0].textContent = f; tr.children[3].textContent = eng ? eng.outcome.replace(/_/g, ' ') + (eng.pass_when ? ': ' + eng.pass_when : '') : '—';
       tr.style.cursor = 'pointer'; tr.addEventListener('click', () => { state.selected = f; draw(); });
       rows.appendChild(tr);
@@ -136,5 +137,6 @@ function draw() {
     }
   }
 }
+$('zoom').addEventListener('input', () => { $('stage').style.width = $('zoom').value + '%'; });
 img.addEventListener('load', draw); if (img.complete) draw();
 </script></body></html>

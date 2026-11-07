@@ -154,3 +154,9 @@ def test_overlay_js_labels_results_provisional_when_any_fact_is_assumed(r1, tmp_
                          capture_output=True, text=True, check=True)
     assert json.loads(out.stdout) == {'a': True, 'l': 'PROVISIONAL PASS', 'f': 'FAIL', 'd': 'DEPENDS ON'}
     assert P['settle_with'] and P['assumed']
+
+
+def test_cli_scan_lists_what_the_ship_assumes_not_the_scanned_frame():
+    r = run('--ship', str(ROOT / 'ships/rcrv_revJ.yaml'), '--scan', '3:7')
+    assert 'frames provisionally safe' in r.output
+    assert 'collision_bulkhead_frame' not in r.output and '55..61 m' in r.output

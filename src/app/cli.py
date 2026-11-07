@@ -42,7 +42,8 @@ def emit(pdf: Path, drawing: DanaDrawing, accommodation: DanaAccommodation, outp
     work_path(output/'accommodation.json').write_text(accommodation.model_dump_json(indent=2)+'\n', encoding='utf-8')
     work_path(output/'findings.json').write_text(json.dumps([f.model_dump(mode='json') for f in findings], indent=2)+'\n', encoding='utf-8')
     write_report(pdf, drawing, finding, output, accommodation, r2)
-    typer.echo(f'R1 {finding.verdict}: {finding.arithmetic}')
+    shown = f'PROVISIONAL {finding.verdict}' if finding.verdict in ('PASS', 'FAIL') and any(i.status in ('ASSUMED', 'RANGE') for i in finding.inputs) else finding.verdict
+    typer.echo(f'R1 {shown}: {finding.arithmetic}')
     typer.echo(f'R2 {r2.verdict}: {r2.arithmetic}')
     typer.echo(f'Report: {output / "report.html"}')
     verdicts = {f.verdict for f in findings}
@@ -155,7 +156,7 @@ def check_ship(ship: Annotated[Path, typer.Option(exists=True, dir_okay=False, h
                 safe = [r.frame for r in rows if r.outcome in ('PASS', 'PROVISIONAL_PASS')]
                 final = all(r.outcome == 'PASS' for r in rows if r.frame in safe)
                 typer.echo(f'{rule.id} frames {"" if final else "provisionally "}safe for every value in the unknown ranges: {", ".join(map(str, safe)) or "none"}')
-                for line in (_extras(rows[0]) if rows else []):
+                for line in _extras(engine_check(rule, ship_file, overrides, mode)):     # the ship's assumptions, not the scanned frame
                     typer.echo(line)
                 results += rows
             else:

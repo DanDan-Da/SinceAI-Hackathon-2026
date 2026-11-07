@@ -17,6 +17,17 @@ Both rule streams return `src.engine.model.Finding`. Its JSON is the report cont
 
 Bboxes are `(x0,y0,x1,y1)` in PDF points, origin at page top-left, y increasing down.
 **Gate (enforced by the model):** in ASSESSMENT mode, any required input that is ASSUMED or MISSING forces NOT_EVALUABLE, and `missing_inputs` must list it. In BENCHMARK mode ASSUMED inputs may support a verdict, but MISSING still forces NOT_EVALUABLE. NOT_APPLICABLE is always allowed.
+**Outcomes from the rules-as-data engine (additive, v2.1).** The verdict set is unchanged; the engine adds an outcome and fields that keep unsettled results from looking final:
+
+| Engine outcome | `verdict` | Meaning |
+|---|---|---|
+| `PASS` / `FAIL` | same | Every input is VERIFIED (cited from a document). The only final results. |
+| `PROVISIONAL_PASS` / `PROVISIONAL_FAIL` | `NOT_EVALUABLE` + `provisional` | Same result across the whole range of the ASSUMED inputs; `provisional.assumed` lists every assumed value and range. |
+| `DEPENDS_ON` | `NOT_EVALUABLE` + `conditional` | The result flips inside an assumed range; `conditional` gives the variable, thresholds and "passes only if x <= 0.34 m". |
+| `NOT_EVALUABLE` | `NOT_EVALUABLE` | An input is unknown with no range; `missing_inputs` names it. |
+
+`settle_with` lists the documents that would verify each unsettled input ("what would settle it"). `Input.status` gains `RANGE` (unknown but bounded; `range` or `candidates`). Evidence with `method: user_input` may cite a note instead of a drawing location. A provisional result keeps `verdict=NOT_EVALUABLE`, so anything that only reads `verdict` cannot mistake it for a pass. A what-if override is itself an assumption, so it can never give a final result. CLI exit codes: 0 only when every outcome is a verified `PASS`; 1 for `FAIL` or `PROVISIONAL_FAIL`; 2 otherwise.
+
 v2 is additive: all v1 fields and the five verdicts are unchanged, and the new fields have defaults.
 Keep missing data as NOT_EVALUABLE and inapplicable checks as NOT_APPLICABLE; do not collapse these into PASS.
 A low-margin numeric PASS keeps `verdict=PASS` and has a warning; a future rule may return WARN when appropriate.
