@@ -7,7 +7,7 @@ import pymupdf
 
 from src.app.paths import work_path
 from src.engine.model import Finding
-from src.engine.r1 import window
+from src.engine.rules.r1 import window
 from src.extract.dana_v import DanaDrawing
 
 SOURCE_URL = ('https://assets.publishing.service.gov.uk/media/68b051abfef950b0909c1773/'

@@ -10,7 +10,7 @@ from pymupdf import FileDataError, EmptyFileError
 from src.app.paths import PROJECT_ROOT, work_path
 from src.app.report import write_report
 from src.engine.model import Finding
-from src.engine.r1 import evaluate
+from src.engine.rules.r1 import evaluate
 from src.extract.dana_v import DanaDrawing, extract_dana_v
 
 app = typer.Typer(no_args_is_help=True, help='Plimsoll: evidence-backed, offline drawing checks.')

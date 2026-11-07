@@ -11,8 +11,8 @@ DATA = Path(__file__).parents[1] / 'data/extracted/dana-v.json'
 
 
 def rule():
-    assert importlib.util.find_spec('src.engine.r1') is not None, 'R1 deterministic rule is missing'
-    return importlib.import_module('src.engine.r1')
+    assert importlib.util.find_spec('src.engine.rules.r1') is not None, 'R1 deterministic rule is missing'
+    return importlib.import_module('src.engine.rules.r1')
 
 
 def drawing(**changes):
