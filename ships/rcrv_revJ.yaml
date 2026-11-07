@@ -1,0 +1,48 @@
+# RCRV (OSU Regional Class Research Vessel), general arrangement 6096-070-001 rev J. Facts read from the drawing by the
+# project team (the PDF has no text layer), so evidence is a located note, not an extracted quote. Dimensions here are
+# rev J only: do NOT mix with the 2016 design summary (193 ft design length).
+ship: RCRV-REV-J
+status: "GA 6096-070-001 rev J, sheet 4 (PDF page 6); units ft; read by hand from the drawing"
+mode: ASSESSMENT
+settings:
+  frame_zero:
+    value: "FP-side/forward datum"
+    source: "GA rev J sheet 4: frames numbered from Frame 0 at the forward datum, increasing aft; negative frames are forward"
+    evidence: {document: "6096-070-001-(J) General Arrangement.pdf", sha256: 480ffa18bca81703eafc43fbbb0c91343d9aa4faf1fd937e5c0a26015991f767, page: 6, method: user_input,
+               quote: "frame numbers increase aft from Frame 0; negative frames are forward (read from sheet 4)", confidence: 0.9}
+  frame_spacing:
+    value: 2
+    unit: ft
+    source: "GA rev J: frame spacing 2 ft"
+    evidence: {document: "6096-070-001-(J) General Arrangement.pdf", sha256: 480ffa18bca81703eafc43fbbb0c91343d9aa4faf1fd937e5c0a26015991f767, page: 6, method: user_input,
+               quote: "frame spacing 2 ft (read from sheet 4)", confidence: 0.9}
+  fp_offset:
+    value: unknown
+    unit: ft
+    range: [0, 1.5]
+    source: "ASSUMED. FP position relative to Frame 0 is not stated. Range: the FP is 0-1.5 ft forward of Frame 0 (stem at the 85%-of-depth waterline). Kept separate from Frame 0"
+    settled_by: "drawing locating the FP relative to Frame 0 (lines plan, offsets or a dimensioned bow profile)"
+facts:
+  statutory_length:
+    value: unknown
+    unit: m
+    range: [55, 61]
+    source: "ASSUMED placeholder range 55-61 m. The Load Lines length (ICLL) is not yet confirmed; do NOT use the waterline length as L. VERIFY against the SOLAS II-1 edition Meyer names"
+    settled_by: "approved freeboard calculation / load line certificate stating the Load Lines length"
+  collision_bulkhead_frame:
+    value: 5
+    unit: frame
+    source: "labelled COLL BHD on GA rev J sheet 4"
+    evidence: {document: "6096-070-001-(J) General Arrangement.pdf", sha256: 480ffa18bca81703eafc43fbbb0c91343d9aa4faf1fd937e5c0a26015991f767, page: 6, method: user_input,
+               quote: "COLL BHD at frame 5 (read from sheet 4)", confidence: 0.9}
+  bulb_forward_of_frame0:
+    value: 7.5
+    unit: ft
+    assumed: true
+    source: "ASSUMED. Measured from the PDF scale: unverified, approximate"
+    note: "unverified, approximate"
+    settled_by: "lines plan / offset table or a dimensioned bow drawing giving the bulb tip position"
+  bulb_projection:
+    expr: "max(bulb_forward_of_frame0 - fp_offset, 0)"
+    unit: ft
+    source: "derived: bulb tip forward of Frame 0 minus the FP offset = projection forward of the FP (SOLAS 12.2 measures from the FP)"

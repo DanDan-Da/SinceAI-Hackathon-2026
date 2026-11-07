@@ -13,9 +13,11 @@ Read this first in every session. The approved plan lives in `docs/plan/` (start
 4. Every finding carries: rule ID, clause reference, source document, page, bbox/frame, measured value,
    limit, arithmetic, assumptions, and confidence. No evidence pointer means no finding.
 5. Never invent rule text. A clause is only encoded if its source is listed in `rules/SOURCES.md`, with
-   the verification status marked (primary text / reputable secondary / unverified).
+   the verification status marked (primary text / reputable secondary / unverified). The rule loader enforces this:
+   a rule file must name `source_ids` that exist in the register, or it is rejected.
 6. Applicability first: every rule declares when it applies (ship type, length, GT, voyage). Results are
    PASS / FAIL / WARN (low margin) / NOT_APPLICABLE / NOT_EVALUABLE (missing data), never a silent pass.
+   An unknown input with a plausible range gives NOT_EVALUABLE plus a `conditional` (DEPENDS_ON x, with the exact threshold).
 7. Submission deadline: **Sun 8 Nov 2026, 10:00 EET** in sinceai.app (name, tagline, description, tech,
    repo link, YouTube demo, source .zip, IP terms). Protect the critical path in `docs/plan/07_execution_roadmap.md`.
 
@@ -24,7 +26,7 @@ Read this first in every session. The approved plan lives in `docs/plan/` (start
 - Golden-file tests on the real sample drawings: extracted facts are checked against hand-verified values.
 - Use the existing `src/` layout (see AGENTS.md). It maps onto the plan's modules like this:
   `src/extract/` = ingest (PDF → primitives) + extractors (+ LLM quote-or-reject extraction) ·
-  `src/engine/` = ShipModel types (`src/engine/model.py`) + rules (one file per rule in `src/engine/rules/`) ·
+  `src/engine/` = Finding contract (`model.py`) + the rules-as-data engine (`expr.py` safe evaluator, `ship.py`, `loader.py`, `engine.py`). **Rules are YAML files in `rules/`; ships are YAML files in `ships/`** (engine knows no ship, clause or frame number). `src/engine/rules/r1.py`, `r2.py` are the audited Python oracles the YAML rules are tested against ·
   `src/explain/` = optional LLM explainer · `src/app/` = Typer CLI + HTML/SVG report. Clause sources go in `rules/SOURCES.md`.
   The ShipModel schema is frozen after Phase 1; changing it needs a note in `docs/plan/DECISIONS.md`.
 - Where docs/plan says `plimsoll/ingest`, `model/`, `rules/` or `report/`, read it as the mapping above.
@@ -39,3 +41,10 @@ Read this first in every session. The approved plan lives in `docs/plan/` (start
 - GO SARS GA: vector only, 0 text words, no layers (needs OCR; lowest priority).
 - PERSEUS 6790.4: 148-page spec plus GA, hydrostatics and KN tables, weight estimate (text extractable).
 - NOAA 30507: 1990 SWATH concept study, scanned with an OCR layer.
+
+## Knowledge base (Obsidian)
+Condensed project memory lives in the Obsidian vault folder
+`/Users/dan/Library/CloudStorage/GoogleDrive-mohsenimojib@gmail.com/My Drive/Obsidian Notes/Meyer Solution/`
+(start at `Meyer Solution - Home.md`). `docs/plan/` in this repo stays the source of truth. At every gate (G0–G5),
+add an entry to `Progress Log.md` (newest on top), tick the boxes in `Task Cards.md`, and add any new decision to
+`Decisions Log.md` and `docs/plan/DECISIONS.md`.

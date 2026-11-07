@@ -1,0 +1,9 @@
+{
+  "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+  "page": 1,
+  "watertight_frames": [4, 28, 43, 60, 66, 78, 90, 102],
+  "lpp_m": 67.40,
+  "frame_spacing_m": 0.60,
+  "points_per_frame": 11.339,
+  "review": "Codex independently inspected raster crops of profile WT marks and title-block particulars, 2026-11-07. Not a human engineer sign-off."
+}

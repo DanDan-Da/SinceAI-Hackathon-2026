@@ -1,0 +1,13 @@
+{
+  "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+  "page": 1,
+  "single_labels": 18,
+  "double_labels": 10,
+  "drawn_berths": 38,
+  "title_block_persons": 38,
+  "sp_suffix": 38,
+  "breakdown": {"shelter_single": 6, "shelter_double": 10, "forecastle_single": 12},
+  "breakdown_total": 38,
+  "title_block_persons_bbox": [1872, 3005, 2091, 3017],
+  "review": "Project owner inspected the drawing 2026-11-07: 12 forecastle singles + 6 shelter singles + 10 shelter doubles, no duplicated or non-cabin PERS. labels; the forecastle sickbay carries no PERS. label. SP38 = total persons per BV NR467 Pt A (Jul 2026) Ch1 Sec2 4.16.4. Not a marine-engineer sign-off."
+}

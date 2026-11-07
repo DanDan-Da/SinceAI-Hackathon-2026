@@ -1,0 +1,610 @@
+{
+  "document": "dana-v.pdf",
+  "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+  "page": 1,
+  "berth_labels": [
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1500.47998046875,
+          1241.8074951171875,
+          1525.791259765625,
+          1248.4075927734375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1432.469970703125,
+          1213.6075439453125,
+          1457.78125,
+          1220.2076416015625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1071.75,
+          1799.13671875,
+          1097.2635498046875,
+          1805.7894287109375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1139.7899169921875,
+          1799.13671875,
+          1165.3035888671875,
+          1805.7894287109375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1207.7999267578125,
+          1799.13671875,
+          1233.3135986328125,
+          1805.7894287109375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1264.5,
+          1799.13671875,
+          1290.0135498046875,
+          1805.7894287109375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1332.5399169921875,
+          1799.13671875,
+          1358.0535888671875,
+          1805.7894287109375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1400.5799560546875,
+          1799.13671875,
+          1426.0936279296875,
+          1805.7894287109375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1468.5899658203125,
+          1799.13671875,
+          1494.1036376953125,
+          1805.7894287109375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1536.6300048828125,
+          1799.13671875,
+          1562.1435546875,
+          1805.7894287109375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1207.7999267578125,
+          1578.876708984375,
+          1233.3135986328125,
+          1585.5294189453125
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1266.3599853515625,
+          1578.066650390625,
+          1291.8736572265625,
+          1584.7193603515625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1323.780029296875,
+          1578.066650390625,
+          1349.2935791015625,
+          1584.7193603515625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1376.969970703125,
+          1578.066650390625,
+          1402.483642578125,
+          1584.7193603515625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1444.199951171875,
+          1578.066650390625,
+          1469.713623046875,
+          1584.7193603515625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1490.4599609375,
+          1578.066650390625,
+          1515.9736328125,
+          1584.7193603515625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1552.02001953125,
+          1578.066650390625,
+          1577.5335693359375,
+          1584.7193603515625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1258.919921875,
+          1214.796630859375,
+          1284.43359375,
+          1221.4493408203125
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1330.7999267578125,
+          1217.916748046875,
+          1356.3135986328125,
+          1224.5694580078125
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1500.47998046875,
+          1409.4476318359375,
+          1525.791259765625,
+          1416.0477294921875
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1433.6400146484375,
+          1436.1776123046875,
+          1458.951171875,
+          1442.7777099609375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1332.719970703125,
+          1437.4676513671875,
+          1358.03125,
+          1444.0677490234375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1149.719970703125,
+          1339.1767578125,
+          1175.233642578125,
+          1345.8294677734375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1148.8800048828125,
+          1285.5068359375,
+          1174.3935546875,
+          1292.1595458984375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1121.219970703125,
+          1438.2967529296875,
+          1146.733642578125,
+          1444.949462890625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1185.2099609375,
+          1438.2967529296875,
+          1210.7236328125,
+          1444.949462890625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 1,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1235.969970703125,
+          1438.2967529296875,
+          1261.483642578125,
+          1444.949462890625
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "1 PERS.",
+        "confidence": 0.95
+      }
+    },
+    {
+      "capacity": 2,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1072.7099609375,
+          1673.916748046875,
+          1098.2236328125,
+          1680.5694580078125
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "2 PERS.",
+        "confidence": 0.95
+      }
+    }
+  ],
+  "title_block_persons": {
+    "value": 38,
+    "evidence": {
+      "document": "dana-v.pdf",
+      "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+      "page": 1,
+      "bbox": [
+        1872.3599853515625,
+        3004.817626953125,
+        2091.356201171875,
+        3016.945068359375
+      ],
+      "frame": null,
+      "method": "text",
+      "quote": "ACCOMMODATION FOR 38 PERSONS",
+      "confidence": 0.95
+    }
+  },
+  "sp_persons": {
+    "value": 38,
+    "evidence": {
+      "document": "dana-v.pdf",
+      "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+      "page": 1,
+      "bbox": [
+        1972.469970703125,
+        2911.373046875,
+        2295.337158203125,
+        2924.094970703125
+      ],
+      "frame": null,
+      "method": "text",
+      "quote": "I  X   HULL  X  MACH, Special Service/Research Vessel SP38,",
+      "confidence": 0.95
+    }
+  },
+  "cabin_breakdown": [
+    {
+      "deck": "SHELTER",
+      "kind": "single",
+      "count": 6,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1871.7899169921875,
+          3019.457763671875,
+          2178.2578125,
+          3031.585205078125
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "SHELTER DECK: 6 SINGLE AND 10 DOUBLE CABINS",
+        "confidence": 0.95
+      }
+    },
+    {
+      "deck": "SHELTER",
+      "kind": "double",
+      "count": 10,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1871.7899169921875,
+          3019.457763671875,
+          2178.2578125,
+          3031.585205078125
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "SHELTER DECK: 6 SINGLE AND 10 DOUBLE CABINS",
+        "confidence": 0.95
+      }
+    },
+    {
+      "deck": "FORECASTLE",
+      "kind": "single",
+      "count": 12,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1871.3399658203125,
+          3034.067626953125,
+          2151.787109375,
+          3046.195068359375
+        ],
+        "frame": null,
+        "method": "text",
+        "quote": "FO'C'SLE DECK: 12 SINGLE CABINS, HOSPITAL",
+        "confidence": 0.95
+      }
+    }
+  ],
+  "issues": []
+}

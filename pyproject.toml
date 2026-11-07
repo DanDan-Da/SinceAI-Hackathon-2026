@@ -3,7 +3,12 @@ name = "sinceai-hackathon-2026"
 version = "0.1.0"
 description = "Since AI hackathon: Meyer's Challenge"
 requires-python = ">=3.12,<3.13"
-dependencies = []
+dependencies = [
+    "pydantic>=2,<3",
+    "pymupdf>=1.28,<2",
+    "pyyaml>=6,<7",
+    "typer>=0.21,<1",
+]
 
 [dependency-groups]
 dev = ["pytest"]

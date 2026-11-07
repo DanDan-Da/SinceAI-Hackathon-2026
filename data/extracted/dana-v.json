@@ -1,0 +1,233 @@
+{
+  "document": "dana-v.pdf",
+  "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+  "page": 1,
+  "page_size": [
+    2384.0,
+    3370.0
+  ],
+  "layer_count": 93,
+  "profile_bbox": [
+    479.6199951171875,
+    31.7977294921875,
+    1896.9989013671875,
+    786.7977294921875
+  ],
+  "calibration": {
+    "frames_per_point": 0.08819289928922618,
+    "intercept": -49.32105213138426,
+    "max_residual_frames": 0.0011266461451384657,
+    "row_bbox": [
+      499.6199951171875,
+      741.7977294921875,
+      1811.9989013671875,
+      748.3977661132812
+    ],
+    "evidence": {
+      "document": "dana-v.pdf",
+      "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+      "page": 1,
+      "bbox": [
+        499.6199951171875,
+        741.7977294921875,
+        505.4873962402344,
+        748.3977661132812
+      ],
+      "frame": -5.0,
+      "method": "text",
+      "quote": "-5",
+      "confidence": 0.95
+    }
+  },
+  "lpp_m": {
+    "value": 67.4,
+    "evidence": {
+      "document": "dana-v.pdf",
+      "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+      "page": 1,
+      "bbox": [
+        2086.97998046875,
+        2815.787353515625,
+        2117.3232421875,
+        2827.9150390625
+      ],
+      "frame": null,
+      "method": "text",
+      "quote": "67,40",
+      "confidence": 0.95
+    }
+  },
+  "frame_spacing_m": {
+    "value": 0.6,
+    "evidence": {
+      "document": "dana-v.pdf",
+      "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+      "page": 1,
+      "bbox": [
+        2093.699951171875,
+        2894.927490234375,
+        2117.30029296875,
+        2907.05517578125
+      ],
+      "frame": null,
+      "method": "text",
+      "quote": "0,60",
+      "confidence": 0.95
+    }
+  },
+  "bulkheads": [
+    {
+      "frame": 4.0,
+      "raw_frame": 4.004915765810615,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          599.5199584960938,
+          754.3375244140625,
+          609.7830200195312,
+          760.9375610351562
+        ],
+        "frame": 4.0,
+        "method": "text",
+        "quote": "WT",
+        "confidence": 0.95
+      }
+    },
+    {
+      "frame": 28.0,
+      "raw_frame": 28.01543259730245,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          871.7699584960938,
+          754.3375244140625,
+          882.0330200195312,
+          760.9375610351562
+        ],
+        "frame": 28.0,
+        "method": "text",
+        "quote": "WT",
+        "confidence": 0.95
+      }
+    },
+    {
+      "frame": 43.0,
+      "raw_frame": 42.99058582003957,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1041.5699462890625,
+          754.3375244140625,
+          1051.8330078125,
+          760.9375610351562
+        ],
+        "frame": 43.0,
+        "method": "text",
+        "quote": "WT",
+        "confidence": 0.95
+      }
+    },
+    {
+      "frame": 60.0,
+      "raw_frame": 59.987118787282895,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1234.2899169921875,
+          754.3375244140625,
+          1244.552978515625,
+          760.9375610351562
+        ],
+        "frame": 60.0,
+        "method": "text",
+        "quote": "WT",
+        "confidence": 0.95
+      }
+    },
+    {
+      "frame": 66.0,
+      "raw_frame": 66.01157552241524,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1302.5999755859375,
+          754.3375244140625,
+          1312.8629150390625,
+          760.9375610351562
+        ],
+        "frame": 66.0,
+        "method": "text",
+        "quote": "WT",
+        "confidence": 0.95
+      }
+    },
+    {
+      "frame": 78.0,
+      "raw_frame": 77.94936507831672,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1437.9599609375,
+          754.3375244140625,
+          1448.222900390625,
+          760.9375610351562
+        ],
+        "frame": 78.0,
+        "method": "text",
+        "quote": "WT",
+        "confidence": 0.95
+      }
+    },
+    {
+      "frame": 90.0,
+      "raw_frame": 89.9797614847658,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1574.3699951171875,
+          754.3375244140625,
+          1584.6329345703125,
+          760.9375610351562
+        ],
+        "frame": 90.0,
+        "method": "text",
+        "quote": "WT",
+        "confidence": 0.95
+      }
+    },
+    {
+      "frame": 102.0,
+      "raw_frame": 101.99692680317453,
+      "evidence": {
+        "document": "dana-v.pdf",
+        "sha256": "764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d",
+        "page": 1,
+        "bbox": [
+          1710.6300048828125,
+          754.3375244140625,
+          1720.8929443359375,
+          760.9375610351562
+        ],
+        "frame": 102.0,
+        "method": "text",
+        "quote": "WT",
+        "confidence": 0.95
+      }
+    }
+  ],
+  "issues": []
+}
