@@ -39,3 +39,10 @@ Read this first in every session. The approved plan lives in `docs/plan/` (start
 - GO SARS GA: vector only, 0 text words, no layers (needs OCR; lowest priority).
 - PERSEUS 6790.4: 148-page spec plus GA, hydrostatics and KN tables, weight estimate (text extractable).
 - NOAA 30507: 1990 SWATH concept study, scanned with an OCR layer.
+
+## Knowledge base (Obsidian)
+Condensed project memory lives in the Obsidian vault folder
+`/Users/dan/Library/CloudStorage/GoogleDrive-mohsenimojib@gmail.com/My Drive/Obsidian Notes/Meyer Solution/`
+(start at `Meyer Solution - Home.md`). `docs/plan/` in this repo stays the source of truth. At every gate (G0–G5),
+add an entry to `Progress Log.md` (newest on top), tick the boxes in `Task Cards.md`, and add any new decision to
+`Decisions Log.md` and `docs/plan/DECISIONS.md`.
