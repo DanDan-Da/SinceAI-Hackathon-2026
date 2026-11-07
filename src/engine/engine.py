@@ -17,6 +17,7 @@ from src.engine.ship import LENGTH_TO_M, Fact, Ship, ShipError
 
 SAMPLES = 400
 BISECTIONS = 90
+GRID = 20                      # 2-unknown classification grid: (GRID + 1) ** 2 exact evaluations
 NANOMETRE = Decimal('1e-9')    # positions are resolved to 1 nm: absorbs binary-float noise in frame inputs
 
 
@@ -160,6 +161,16 @@ def _scalar(setup, assign, fixed_box, var, v) -> bool:
     return tri is True
 
 
+def _worst_margin(samples: list, verdict: str):
+    """Decisive margin from exact point evaluations: smallest for PASS, closest to zero for FAIL.
+    (Interval arithmetic over-approximates and can give a margin whose sign contradicts the verdict.)"""
+    margins = [m for m in samples if m is not None]
+    if not margins:
+        return None
+    return Interval(min(m.lo for m in margins), min(m.lo for m in margins)) if verdict == 'PASS' \
+        else Interval(max(m.hi for m in margins), max(m.hi for m in margins))
+
+
 def _sweep(setup, assign, other, var, lo, hi):
     xs = [lo + (hi - lo) * i / SAMPLES for i in range(SAMPLES + 1)]
     vals = [_scalar(setup, assign, other, var, x) for x in xs]
@@ -193,6 +204,7 @@ class ComboResult:
     var: str | None = None
     thresholds: list = field(default_factory=list)
     intervals: list = field(default_factory=list)
+    slices: list = field(default_factory=list)   # (second var name | None, its value | None, thresholds, intervals)
     margin: Interval | None = None
     env: dict = field(default_factory=dict)
     steps: list = field(default_factory=list)
@@ -210,32 +222,58 @@ def _classify(setup: Setup, assign: dict) -> ComboResult:
         return ComboResult(assign, 'FAIL', margin=margin, env=env, steps=steps)
     # Interval arithmetic is inconclusive (it over-approximates): confirm by sweep + bisection.
     first = cont[0]
-    others = {d.name: point((d.lo + d.hi) / 2) for d in cont[1:]}
-    thresholds, intervals = _sweep(setup, assign, others, first.name, first.lo, first.hi)
-    if len(cont) == 2:
-        second = cont[1]
-        for t in (second.lo, second.hi):
-            more, more_i = _sweep(setup, assign, {second.name: point(t)}, first.name, first.lo, first.hi)
-            thresholds += more
-            intervals += more_i
-    if not thresholds and len(cont) == 1:
-        full = _scalar(setup, assign, {}, first.name, first.lo)
-        return ComboResult(assign, 'PASS' if full else 'FAIL', margin=margin, env=env, steps=steps)
-    return ComboResult(assign, 'DEPENDS', first.name, sorted(set(thresholds)), intervals, margin, env, steps)
+    if len(cont) == 1:
+        thresholds, intervals = _sweep(setup, assign, {}, first.name, first.lo, first.hi)
+        if not thresholds:
+            full = _scalar(setup, assign, {}, first.name, first.lo)
+            xs = [first.lo + (first.hi - first.lo) * i / 40 for i in range(41)]
+            m = _worst_margin([_box_eval(setup, assign, {first.name: point(x)})[2] for x in xs], 'PASS' if full else 'FAIL')
+            return ComboResult(assign, 'PASS' if full else 'FAIL', margin=m, env=env, steps=steps)
+        return ComboResult(assign, 'DEPENDS', first.name, thresholds, intervals, [(None, None, thresholds, intervals)],
+                           margin, env, steps)
+    second = cont[1]
+    n = GRID
+    points = [_box_eval(setup, assign, {first.name: point(first.lo + (first.hi - first.lo) * i / n),
+                                        second.name: point(second.lo + (second.hi - second.lo) * j / n)})
+              for i in range(n + 1) for j in range(n + 1)]
+    grid = [t is True for t, *_ in points]
+    if all(grid) or not any(grid):
+        verdict = 'PASS' if all(grid) else 'FAIL'
+        return ComboResult(assign, verdict, margin=_worst_margin([m for _, _, m, _ in points], verdict), env=env, steps=steps)
+    slices, thresholds = [], []
+    for v in (second.lo, (second.lo + second.hi) / 2, second.hi):
+        thr, ints = _sweep(setup, assign, {second.name: point(v)}, first.name, first.lo, first.hi)
+        slices.append((second.name, v, thr, ints))
+        thresholds += thr
+    return ComboResult(assign, 'DEPENDS', first.name, sorted(set(thresholds)), slices[0][3], slices, margin, env, steps)
 
 
 def _intervals_text(dom: Dom, var: str, intervals, unit) -> str:
     parts = []
     for a, b in intervals:
         if a <= dom.lo and b >= dom.hi:
-            parts.append(f'{var} anywhere in range')
+            parts.append(f'any {var}')
         elif a <= dom.lo:
             parts.append(f'{var} <= {_fmt(b / dom.factor, unit)}')
         elif b >= dom.hi:
             parts.append(f'{var} >= {_fmt(a / dom.factor, unit)}')
         else:
             parts.append(f'{_fmt(a / dom.factor, unit)} <= {var} <= {_fmt(b / dom.factor, unit)}')
-    return ' or '.join(parts) or f'no value of {var} in its range'
+    return ' or '.join(parts) or f'no {var} in its range'
+
+
+def _slices_text(setup: Setup, r: ComboResult) -> str:
+    first = setup.doms[r.var]
+    name = _varname(setup, first)
+    parts = []
+    for second, value, _, intervals in r.slices:
+        text = _intervals_text(first, name, intervals, first.fact.unit)
+        if second:
+            sd = setup.doms[second]
+            parts.append(f'with {_varname(setup, sd)} = {_fmt(value / sd.factor, sd.fact.unit)}: {text}')
+        else:
+            parts.append(text)
+    return '; '.join(parts)
 
 
 def _varname(setup: Setup, dom: Dom) -> str:
@@ -323,8 +361,7 @@ def check(rule: Rule, ship: Ship, overrides: dict | None = None, mode: Mode | No
             hinge = (d, by_value)
             break
     detail = tuple(f'{", ".join(f"{k}={v}" for k, v in r.assign.items()) or "all"}: {r.state}'
-                   + (f' ({_intervals_text(setup.doms[r.var], _varname(setup, setup.doms[r.var]), r.intervals, setup.doms[r.var].fact.unit)})'
-                      if r.var else '') for r in results)
+                   + (f' ({_slices_text(setup, r)})' if r.var else '') for r in results)
     if hinge:
         d, by_value = hinge
         ok = [str(v) for v, s in by_value.items() if 'FAIL' not in s or 'PASS' in s or 'DEPENDS' in s]
@@ -336,8 +373,7 @@ def check(rule: Rule, ship: Ship, overrides: dict | None = None, mode: Mode | No
     else:
         r = next(r for r in results if r.state == 'DEPENDS')
         dom = setup.doms[r.var]
-        var_name = _varname(setup, dom)
-        pass_when = f'passes only if {_intervals_text(dom, var_name, r.intervals, dom.fact.unit)}'
+        pass_when = f'passes only if {_slices_text(setup, r)}'
         variable, unit = dom.name, dom.fact.unit
         thresholds = tuple(_native(dom, t) for t in r.thresholds)
     varying = tuple(i.name for i in inputs if i.status == 'RANGE')
