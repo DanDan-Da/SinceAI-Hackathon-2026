@@ -122,3 +122,47 @@ def test_report_bytes_are_utf8_even_with_windows_legacy_default(output_dir, monk
     assert result.exit_code == 0, result.output
     html = (output_dir/'report.html').read_bytes().decode('utf-8')
     assert 'Plimsoll · Dana V' in html
+
+
+# --- R2 in the report ---
+
+def test_demo_adds_r2_pass_to_findings_report_and_overlay(output_dir):
+    result = CliRunner().invoke(cli(), ['demo', '--output-dir', str(output_dir)])
+    assert result.exit_code == 0, result.output
+    findings = json.loads((output_dir/'findings.json').read_text(encoding='utf-8'))
+    assert [f['rule_id'] for f in findings] == ['R1', 'R2']
+    assert findings[1]['verdict'] == 'PASS' and findings[1]['measured_value'] == 38
+    html = (output_dir/'report.html').read_text(encoding='utf-8')
+    assert 'R2 consistency specification v1' in html
+    assert 'ACCOMMODATION FOR 38 PERSONS' in html and 'SP38' in html
+    assert 'not a regulatory' in html.lower()
+    assert '<script src=' not in html and '<link ' not in html
+    svg = ET.fromstring((output_dir/'accommodation.svg').read_text(encoding='utf-8'))
+    ns = {'s': 'http://www.w3.org/2000/svg'}
+    assert svg.find('s:image', ns).attrib['href'].startswith('data:image/png;base64,')
+    assert len(svg.findall("s:rect[@class='berth']", ns)) == 28
+
+
+def test_r2_fail_returns_exit_1_even_when_r1_passes(output_dir, monkeypatch):
+    import importlib
+    mod = importlib.import_module('src.app.cli')
+    from src.engine.rules import r2
+    real = r2.evaluate
+
+    def one_fewer(acc):
+        sp = acc.sp_persons.model_copy(update={'value': 40})
+        return real(acc.model_copy(update={'sp_persons': sp}))
+
+    monkeypatch.setattr(mod, 'evaluate_r2', one_fewer)
+    result = CliRunner().invoke(mod.app, ['demo', '--output-dir', str(output_dir)])
+    assert result.exit_code == 1, result.output
+    findings = json.loads((output_dir/'findings.json').read_text(encoding='utf-8'))
+    assert [f['verdict'] for f in findings] == ['PASS', 'FAIL']
+    assert 'R2 FAIL' in result.output
+
+
+def test_check_runs_r2_even_when_r1_basis_is_unconfirmed(output_dir):
+    result = CliRunner().invoke(cli(), ['check', str(SAMPLE), '--output-dir', str(output_dir)])
+    assert result.exit_code == 2, result.output
+    findings = json.loads((output_dir/'findings.json').read_text(encoding='utf-8'))
+    assert [f['verdict'] for f in findings] == ['NOT_EVALUABLE', 'PASS']

@@ -1,6 +1,6 @@
 # Plimsoll
 
-Plimsoll draws a rule's position window onto a ship drawing and shows the source clause, evidence and arithmetic. This slice implements **R1 on Dana V**. Python 3.12 throughout; Danial owns R1/R2 and Leevi owns R3/R4. R2–R4 are not implemented here.
+Plimsoll draws a rule's position window onto a ship drawing and shows the source clause, evidence and arithmetic. This slice implements **R1 (collision-bulkhead window) and R2 (accommodation consistency) on Dana V**. Python 3.12 throughout; Danial owns R1/R2 and Leevi owns R3/R4. R3 and R4 are not implemented here.
 
 The demo runs offline from a bundled drawing and reviewed extracted facts. It needs no Claude Code, plugins, API keys, Node, or live AI service.
 
@@ -87,7 +87,7 @@ The suite covers real Dana extraction, provenance, the conditional PASS, frame-1
 
 - [Plan index](docs/plan/00_INDEX.md) and [current build summary](docs/plan/SUMMARY.md)
 - [Finding format](docs/FINDING_FORMAT.md): both rule streams return `src.engine.model.Finding`; five verdicts preserve missing data and non-applicability
-- [R1 formula and assumptions](docs/R1.md), [rule sources](rules/SOURCES.md)
+- [R1 formula and assumptions](docs/R1.md), [R2 consistency spec](docs/R2.md), [rule sources](rules/SOURCES.md)
 - `src/extract/`: deterministic PDF reading and extracted facts
 - `src/engine/`: typed finding contract and deterministic rules
 - `src/app/`: CLI and drawing reports; `src/explain/`: reserved for optional explanations

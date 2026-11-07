@@ -11,6 +11,8 @@ from src.app.paths import PROJECT_ROOT, work_path
 from src.app.report import write_report
 from src.engine.model import Finding
 from src.engine.rules.r1 import evaluate
+from src.engine.rules.r2 import evaluate as evaluate_r2
+from src.extract.dana_accommodation import DanaAccommodation, extract_accommodation
 from src.extract.dana_v import DanaDrawing, extract_dana_v
 
 app = typer.Typer(no_args_is_help=True, help='Plimsoll: evidence-backed, offline drawing checks.')
@@ -22,20 +24,26 @@ def output_folder(path: Path) -> Path:
     return output
 
 
-def emit(pdf: Path, drawing: DanaDrawing, output_dir: Path, assume_demo_basis: bool,
-         what_if_frame: float | None) -> None:
-    if hashlib.sha256(pdf.read_bytes()).hexdigest() != drawing.sha256:
+def emit(pdf: Path, drawing: DanaDrawing, accommodation: DanaAccommodation, output_dir: Path,
+         assume_demo_basis: bool, what_if_frame: float | None) -> None:
+    digest = hashlib.sha256(pdf.read_bytes()).hexdigest()
+    if digest != drawing.sha256 or digest != accommodation.sha256:
         raise ValueError('PDF hash differs from the reviewed extraction')
     finding = evaluate(drawing, assume_demo_basis=assume_demo_basis, what_if_frame=what_if_frame)
+    r2 = evaluate_r2(accommodation)
+    findings = [finding, r2]
     output = output_folder(output_dir)
     work_path(output/'extraction.json').write_text(drawing.model_dump_json(indent=2)+'\n', encoding='utf-8')
-    work_path(output/'findings.json').write_text(json.dumps([finding.model_dump(mode='json')], indent=2)+'\n', encoding='utf-8')
-    write_report(pdf, drawing, finding, output)
+    work_path(output/'accommodation.json').write_text(accommodation.model_dump_json(indent=2)+'\n', encoding='utf-8')
+    work_path(output/'findings.json').write_text(json.dumps([f.model_dump(mode='json') for f in findings], indent=2)+'\n', encoding='utf-8')
+    write_report(pdf, drawing, finding, output, accommodation, r2)
     typer.echo(f'R1 {finding.verdict}: {finding.arithmetic}')
+    typer.echo(f'R2 {r2.verdict}: {r2.arithmetic}')
     typer.echo(f'Report: {output / "report.html"}')
-    if finding.verdict == 'FAIL':
+    verdicts = {f.verdict for f in findings}
+    if 'FAIL' in verdicts:
         raise typer.Exit(1)
-    if finding.verdict == 'NOT_EVALUABLE':
+    if 'NOT_EVALUABLE' in verdicts:
         raise typer.Exit(2)
 
 
@@ -50,7 +58,9 @@ def demo(output_dir: Annotated[Path, typer.Option(help='Output inside work/.')] 
     """Run the reviewed Dana V benchmark under the explicitly labelled demo assumptions."""
     try:
         drawing = DanaDrawing.model_validate_json((PROJECT_ROOT/'data/extracted/dana-v.json').read_text(encoding='utf-8'))
-        emit(PROJECT_ROOT/'data/samples/dana-v.pdf', drawing, output_dir, True, what_if_frame)
+        accommodation = DanaAccommodation.model_validate_json(
+            (PROJECT_ROOT/'data/extracted/dana-v-accommodation.json').read_text(encoding='utf-8'))
+        emit(PROJECT_ROOT/'data/samples/dana-v.pdf', drawing, accommodation, output_dir, True, what_if_frame)
     except (OSError, ValueError, FileDataError, EmptyFileError) as exc:
         invalid(exc)
 
@@ -75,7 +85,7 @@ def check(pdf: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
           what_if_frame: Annotated[float | None, typer.Option()] = None):
     """Extract and check R1. Unconfirmed statutory basis returns NOT_EVALUABLE."""
     try:
-        emit(pdf, extract_dana_v(pdf), output_dir, assume_demo_basis, what_if_frame)
+        emit(pdf, extract_dana_v(pdf), extract_accommodation(pdf), output_dir, assume_demo_basis, what_if_frame)
     except (OSError, ValueError, FileDataError, EmptyFileError) as exc:
         invalid(exc)
 

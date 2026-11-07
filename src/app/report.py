@@ -8,6 +8,7 @@ import pymupdf
 from src.app.paths import work_path
 from src.engine.model import Finding
 from src.engine.rules.r1 import window
+from src.extract.dana_accommodation import DanaAccommodation
 from src.extract.dana_v import DanaDrawing
 
 SOURCE_URL = ('https://assets.publishing.service.gov.uk/media/68b051abfef950b0909c1773/'
@@ -47,7 +48,44 @@ def overlay(drawing: DanaDrawing, finding: Finding, png: bytes, *, detail=False)
             + ''.join(shapes) + '</svg>')
 
 
-def write_report(pdf: Path, drawing: DanaDrawing, finding: Finding, output_dir: Path) -> None:
+def accommodation_overlay(acc: DanaAccommodation, r2: Finding, png: bytes, clip: tuple) -> str:
+    x0, y0, x1, y1 = clip
+    color = {'PASS': '#0f766e', 'FAIL': '#b91c1c'}.get(r2.verdict, '#475569')
+    encoded = base64.b64encode(png).decode('ascii')
+    boxes = ''.join(
+        f'<rect class="berth" x="{b.evidence.bbox[0]-2:.2f}" y="{b.evidence.bbox[1]-2:.2f}" '
+        f'width="{b.evidence.bbox[2]-b.evidence.bbox[0]+4:.2f}" height="{b.evidence.bbox[3]-b.evidence.bbox[1]+4:.2f}" '
+        f'fill="{color}" fill-opacity=".18" stroke="{color}" stroke-width=".8"><title>{escape(b.evidence.quote)}</title></rect>'
+        for b in acc.berth_labels)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0:.2f} {y0:.2f} {x1-x0:.2f} {y1-y0:.2f}" role="img" '
+            'aria-label="Dana V accommodation with PERS. labels counted by R2">'
+            f'<image x="{x0:.2f}" y="{y0:.2f}" width="{x1-x0:.2f}" height="{y1-y0:.2f}" preserveAspectRatio="none" '
+            f'href="data:image/png;base64,{encoded}"/>{boxes}</svg>')
+
+
+def r2_section(acc: DanaAccommodation, r2: Finding, svg: str) -> str:
+    def val(i):
+        return '—' if i.value is None else f'{i.value:g}' if isinstance(i.value, float) else str(i.value)
+    inputs = ''.join(f'<tr><td>{escape(i.name)}</td><td>{escape(val(i))}</td><td class="{i.status}">{i.status}</td>'
+                     f'<td>{escape(i.note or "")}</td></tr>' for i in r2.inputs)
+    steps = ''.join(f'<li><code>{escape(t)}</code></li>' for t in r2.arithmetic_steps)
+    facts = [e for e in r2.evidence if e.quote not in ('1 PERS.', '2 PERS.')]
+    rows = ''.join(f'<tr><td>{escape(e.quote or "")}</td><td>{e.page}</td>'
+                   f'<td>{escape(", ".join(f"{n:.0f}" for n in e.bbox))}</td></tr>' for e in facts)
+    warn = ''.join(f'<p class="warning">{escape(w)}</p>' for w in r2.warnings)
+    margin = '' if r2.margin is None else f' · margin {r2.margin:+.0f} persons'
+    return (f'<section id="r2"><h2>R2 · Accommodation consistency</h2>'
+            f'<p><strong>{escape(r2.clause)}</strong> · <span class="metric {r2.verdict}" style="font-size:22px">{r2.verdict}</span>{margin}</p>'
+            f'{warn}<p class="muted">{escape(r2.applicability_reason)}</p>'
+            f'<div class="scroll"><table><thead><tr><th>Input</th><th>Value</th><th>Status</th><th>Note</th></tr></thead><tbody>{inputs}</tbody></table></div>'
+            f'<ol>{steps}</ol><div class="drawing">{svg}</div>'
+            f'<p class="muted">Boxes: the {len(acc.berth_labels)} PERS. labels counted as berths.</p>'
+            f'<div class="scroll"><table><thead><tr><th>Quote</th><th>Page</th><th>Bbox (PDF pt)</th></tr></thead><tbody>{rows}</tbody></table></div>'
+            f'<ul>{"".join(f"<li>{escape(a)}</li>" for a in r2.assumptions)}</ul></section>')
+
+
+def write_report(pdf: Path, drawing: DanaDrawing, finding: Finding, output_dir: Path,
+                 accommodation: DanaAccommodation | None = None, r2: Finding | None = None) -> None:
     with pymupdf.open(pdf) as doc:
         pixmap = doc[drawing.page-1].get_pixmap(matrix=pymupdf.Matrix(1.7, 1.7),
                                                clip=pymupdf.Rect(drawing.profile_bbox))
@@ -55,6 +93,16 @@ def write_report(pdf: Path, drawing: DanaDrawing, finding: Finding, output_dir: 
     overview, detail = overlay(drawing, finding, png), overlay(drawing, finding, png, detail=True)
     work_path(output_dir/'profile.png').write_bytes(png)
     work_path(output_dir/'overlay.svg').write_text(overview, encoding='utf-8')
+    r2_html = ''
+    if accommodation is not None and r2 is not None and accommodation.berth_labels:
+        boxes = [b.evidence.bbox for b in accommodation.berth_labels]
+        clip = (min(b[0] for b in boxes) - 60, min(b[1] for b in boxes) - 60,
+                max(b[2] for b in boxes) + 60, max(b[3] for b in boxes) + 60)
+        with pymupdf.open(pdf) as doc:
+            acc_png = doc[0].get_pixmap(matrix=pymupdf.Matrix(2.5, 2.5), clip=pymupdf.Rect(clip)).tobytes('png')
+        acc_svg = accommodation_overlay(accommodation, r2, acc_png, clip)
+        work_path(output_dir/'accommodation.svg').write_text(acc_svg, encoding='utf-8')
+        r2_html = r2_section(accommodation, r2, acc_svg)
     measured = '—' if finding.measured_value is None else f'{finding.measured_value:.2f} m'
     margin = '—' if finding.margin is None else f'{finding.margin:+.2f} m'
     assumptions = ''.join(f'<li>{escape(a)}</li>' for a in finding.assumptions)
@@ -108,7 +156,7 @@ Dashed guide: evaluated frame position, not a traced structural boundary.</p></s
 <section><h2>Inputs ({finding.mode.lower()} mode)</h2><div class="scroll"><table><thead><tr><th>Input</th><th>Value</th><th>Status</th><th>Note</th></tr></thead><tbody>{input_rows}</tbody></table></div>
 {f'<p><strong>Blocking a real verdict:</strong></p><ul>{blockers}</ul>' if blockers else ''}</section>
 <section><h2>Assumptions to confirm</h2><ul>{assumptions or '<li>Statutory basis has not been established.</li>'}</ul></section>
-<section><h2>Source evidence</h2><div class="scroll"><table><thead><tr><th>Document</th><th>Page</th><th>Frame</th><th>Bbox (PDF pt)</th><th>Quote / method</th></tr></thead><tbody>{rows}</tbody></table></div>
+{r2_html}<section><h2>Source evidence</h2><div class="scroll"><table><thead><tr><th>Document</th><th>Page</th><th>Frame</th><th>Bbox (PDF pt)</th><th>Quote / method</th></tr></thead><tbody>{rows}</tbody></table></div>
 <p class="muted">SHA-256: <code>{drawing.sha256}</code><br>Confidence {finding.confidence:.2f} describes extraction, not compliance probability.
 WT labels were visually checked by Codex; marine-engineer sign-off remains open.</p></section>
 <footer class="muted">Offline report · no external assets or AI calls · originals unchanged · R1 position only</footer>
