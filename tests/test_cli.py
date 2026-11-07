@@ -166,3 +166,51 @@ def test_check_runs_r2_even_when_r1_basis_is_unconfirmed(output_dir):
     assert result.exit_code == 2, result.output
     findings = json.loads((output_dir/'findings.json').read_text(encoding='utf-8'))
     assert [f['verdict'] for f in findings] == ['NOT_EVALUABLE', 'PASS']
+
+
+# --- check-ship: rules as data over a ship file ---
+
+SHIP = ROOT / 'ships/dana-v.yaml'
+
+
+def run_ship(output_dir, *extra):
+    return CliRunner().invoke(cli(), ['check-ship', '--ship', str(SHIP), '--output-dir', str(output_dir), *extra])
+
+
+def test_check_ship_reports_depends_on_x_and_writes_findings(output_dir):
+    result = run_ship(output_dir, '--assume-demo-basis')
+    assert result.exit_code == 2, result.output
+    assert 'DEPENDS_ON' in result.output and 'x <= 0.34 m' in result.output
+    findings = json.loads((output_dir/'findings.json').read_text(encoding='utf-8'))
+    assert findings[0]['rule_id'] == 'R1' and findings[0]['verdict'] == 'NOT_EVALUABLE'
+    assert findings[0]['conditional']['thresholds'] == [0.34]
+
+
+def test_check_ship_with_a_known_projection_decides(output_dir):
+    ok = run_ship(output_dir, '--assume-demo-basis', '--set', 'bulb_projection=0')
+    assert ok.exit_code == 0, ok.output
+    assert json.loads((output_dir/'findings.json').read_text(encoding='utf-8'))[0]['margin'] == .17
+    bad = run_ship(output_dir, '--assume-demo-basis', '--set', 'bulb_projection=2.1')
+    assert bad.exit_code == 1 and 'FAIL' in bad.output
+
+
+def test_check_ship_default_is_assessment_and_refuses_assumed_inputs(output_dir):
+    result = run_ship(output_dir)
+    assert result.exit_code == 2 and 'NEEDS_INPUT' in result.output
+    assert 'statutory_length' in result.output
+
+
+def test_check_ship_scan_lists_every_frame(output_dir):
+    result = run_ship(output_dir, '--assume-demo-basis', '--scan', '101:112')
+    assert result.exit_code == 1, result.output          # frames 101 and 109+ always fail
+    lines = {int(l.split()[2]): l for l in result.output.splitlines() if l.startswith('R1 frame ')}
+    assert sorted(lines) == list(range(101, 113))
+    assert 'PASS' in lines[104] and 'FAIL' in lines[101] and 'x <= 1.54 m' in lines[103]
+    assert 'safe for every x' in result.output and '104, 105, 106' in result.output
+
+
+def test_check_ship_rejects_bad_input_explicitly(output_dir, tmp_path):
+    bad = run_ship(output_dir, '--set', 'oops')
+    assert bad.exit_code == 2 and 'Cannot evaluate:' in bad.output
+    missing = CliRunner().invoke(cli(), ['check-ship', '--ship', str(tmp_path/'none.yaml'), '--output-dir', str(output_dir)])
+    assert missing.exit_code == 2

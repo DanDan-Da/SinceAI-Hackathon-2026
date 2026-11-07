@@ -9,7 +9,11 @@ from pymupdf import FileDataError, EmptyFileError
 
 from src.app.paths import PROJECT_ROOT, work_path
 from src.app.report import write_report
+from src.engine.engine import EngineError, check as engine_check, scan as engine_scan
+from src.engine.expr import ExpressionError
+from src.engine.loader import RuleError, load_rules
 from src.engine.model import Finding
+from src.engine.ship import ShipError, load_ship
 from src.engine.rules.r1 import evaluate
 from src.engine.rules.r2 import evaluate as evaluate_r2
 from src.extract.dana_accommodation import DanaAccommodation, extract_accommodation
@@ -88,6 +92,69 @@ def check(pdf: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
         emit(pdf, extract_dana_v(pdf), extract_accommodation(pdf), output_dir, assume_demo_basis, what_if_frame)
     except (OSError, ValueError, FileDataError, EmptyFileError) as exc:
         invalid(exc)
+
+
+def _overrides(items: list[str]) -> dict:
+    out = {}
+    for item in items:
+        name, sep, raw = item.partition('=')
+        if not sep or not name.strip() or not raw.strip():
+            raise ValueError(f'--set expects name=value, got {item!r}')
+        try:
+            out[name.strip()] = float(raw)
+        except ValueError:
+            out[name.strip()] = raw.strip()
+    return out
+
+
+def _frames(spec: str) -> range:
+    lo, sep, hi = spec.partition(':')
+    if not sep:
+        raise ValueError('--scan expects first:last, for example 95:112')
+    return range(int(lo), int(hi) + 1)
+
+
+def _line(r) -> str:
+    f = r.finding
+    detail = r.pass_when or ('' if r.outcome in ('PASS', 'FAIL') else f.arithmetic)
+    margin = '' if f.margin is None else f' margin {f.margin:+.3f} m'
+    return f'{r.outcome}{margin} {detail}'.rstrip()
+
+
+@app.command('check-ship')
+def check_ship(ship: Annotated[Path, typer.Option(exists=True, dir_okay=False, help='Ship file (YAML).')],
+               rules: Annotated[Path, typer.Option(help='Folder of rule files (YAML).')] = PROJECT_ROOT / 'rules',
+               output_dir: Annotated[Path, typer.Option(help='Output inside work/.')] = Path('work/check-ship'),
+               set_: Annotated[list[str], typer.Option('--set', help='Override a fact, e.g. bulb_projection=0.2 (native unit).')] = [],
+               scan: Annotated[str | None, typer.Option(help='Scan a rule over first:last, e.g. 95:112.')] = None,
+               assume_demo_basis: Annotated[bool, typer.Option(help='Run in BENCHMARK mode: assumed inputs may support a verdict.')] = False):
+    """Check a ship file against every rule file. Unknown inputs give DEPENDS_ON / NEEDS_INPUT, never a guess."""
+    try:
+        ship_file, ruleset, overrides = load_ship(ship), load_rules(rules), _overrides(set_)
+        mode = 'BENCHMARK' if assume_demo_basis else None
+        results = []
+        for rule in ruleset.values():
+            if scan and rule.scan_input:
+                rows = engine_scan(rule, ship_file, _frames(scan), overrides, mode)
+                for r in rows:
+                    typer.echo(f'{rule.id} frame {r.frame} {_line(r)}')
+                safe = [r.frame for r in rows if r.outcome == 'PASS']
+                typer.echo(f'{rule.id} frames safe for every x in range: {", ".join(map(str, safe)) or "none"}')
+                results += rows
+            else:
+                r = engine_check(rule, ship_file, overrides, mode)
+                typer.echo(f'{rule.id} {_line(r)}')
+                results.append(r)
+        output = output_folder(output_dir)
+        work_path(output/'findings.json').write_text(
+            json.dumps([r.finding.model_dump(mode='json') for r in results], indent=2) + '\n', encoding='utf-8')
+    except (OSError, ValueError, ShipError, RuleError, EngineError, ExpressionError) as exc:
+        invalid(exc)
+    outcomes = {r.outcome for r in results}
+    if 'FAIL' in outcomes:
+        raise typer.Exit(1)
+    if outcomes & {'NEEDS_INPUT', 'DEPENDS_ON'}:
+        raise typer.Exit(2)
 
 
 @app.command()
