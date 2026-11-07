@@ -429,3 +429,27 @@ def scan(rule: Rule, ship: Ship, frames, overrides: dict | None = None, mode: Mo
         r.frame = f
         out.append(r)
     return out
+
+
+def describe(rule: Rule, ship: Ship, overrides: dict | None = None) -> dict:
+    """JSON-serialisable view of the resolved facts, for front ends that re-evaluate the rule's own expressions.
+    Lengths are in metres; `unit` and `factor` give the ship file's native unit for display."""
+    setup = _setup(rule, ship, dict(overrides or {}))
+    facts = {}
+    for name, d in setup.doms.items():
+        base = {'unit': d.fact.unit, 'factor': float(d.factor), 'source': d.fact.source}
+        if d.kind == 'computed':
+            facts[name] = {**base, 'kind': 'computed', 'expr': d.fact.expr, 'deps': list(d.deps)}
+        elif d.kind == 'fixed' and name == 'frame_zero':
+            facts[name] = {**base, 'kind': 'zero', 'values': list(d.values)}
+        elif d.kind == 'set' and name == 'frame_zero':
+            facts[name] = {**base, 'kind': 'zero', 'values': list(d.values)}
+        elif d.kind == 'fixed':
+            facts[name] = {**base, 'kind': 'fixed', 'value': float(d.lo), 'assumed': d.fact.assumed}
+        elif d.kind == 'range':
+            facts[name] = {**base, 'kind': 'range', 'lo': float(d.lo), 'hi': float(d.hi)}
+        elif d.kind == 'missing':
+            facts[name] = {**base, 'kind': 'missing'}
+        else:
+            raise EngineError(f'{name}: only ranges and frame_zero candidates are supported by front ends')
+    return facts

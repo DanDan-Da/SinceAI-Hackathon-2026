@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plimsoll overlay</title><style>
+:root{--ink:#162b3a;--bg:#eef3f3;--teal:#0f766e;--red:#b91c1c;--amber:#b7791f;--line:#dbe4e6;--muted:#536672;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--ink:#e6eef0;--bg:#10202a;--line:#27404c;--muted:#9bb0b8;--teal:#2dd4bf;--red:#f87171;--amber:#fbbf24;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1280px;margin:auto;padding:24px 16px 56px}h1{font-size:26px;margin:4px 0 6px}h2{font-size:17px;margin:0 0 10px}
+.brand{font-weight:750;letter-spacing:.12em;color:var(--teal);font-size:13px}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+section{background:color-mix(in srgb,var(--bg) 40%,white 60%);border:1px solid var(--line);padding:16px;margin:14px 0}
+@media (prefers-color-scheme:dark){section{background:#162a35}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+label{display:block;font-size:13px;margin:8px 0 2px}input[type=number],input[type=text],select{width:100%;padding:6px;font:inherit;border:1px solid var(--line);background:transparent;color:inherit}
+input[type=range]{width:100%}button{font:inherit;padding:6px 12px;border:1px solid var(--teal);background:transparent;color:var(--teal);cursor:pointer;margin:4px 6px 4px 0}
+button.on{background:var(--teal);color:#fff}.wrap{position:relative;overflow:auto;border:1px solid var(--line);background:#fff}
+.wrap img{display:block;width:100%;height:auto}.wrap svg{position:absolute;left:0;top:0;width:100%;height:100%;cursor:crosshair}
+.PASS{color:var(--teal);font-weight:650}.FAIL{color:var(--red);font-weight:650}.DEPENDS_ON{color:var(--amber);font-weight:650}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;border-bottom:1px solid var(--line);padding:6px 8px}
+tr.sel{background:color-mix(in srgb,var(--teal) 10%,transparent)}code{font:12.5px ui-monospace,monospace;overflow-wrap:anywhere}
+.notice{border-left:4px solid var(--amber);padding:8px 12px;background:color-mix(in srgb,var(--amber) 12%,transparent);font-size:13px}
+</style></head><body><main>
+<div class="brand">PLIMSOLL</div><h1 id="title">Overlay</h1><p class="muted" id="sub"></p>
+<div class="notice" id="missing" hidden></div>
+<section><h2>1. Calibrate: click two known frames on the drawing</h2>
+<p class="muted">Press <b>Set A</b>, click a frame line or frame number on the drawing, type its frame number; repeat for <b>B</b> with a frame far from A.</p>
+<button id="setA">Set A</button><button id="setB">Set B</button><span class="muted" id="calib">Not calibrated</span>
+<div class="grid"><div><label for="frameA">Frame at A</label><input id="frameA" type="number" step="any"></div>
+<div><label for="frameB">Frame at B</label><input id="frameB" type="number" step="any"></div>
+<div id="zeroBox"><label for="zero">Frame 0 convention (a ship-file setting; flip it to see the effect)</label><select id="zero"></select></div></div></section>
+<section><h2>2. Unknown values: drag to explore</h2><div class="grid" id="sliders"></div>
+<p class="muted">Pale band: every position the window can take over the full ranges. Solid band: positions legal for every value in the ranges. Dashed: the window at the sliders.</p></section>
+<section><div class="wrap" id="wrap"><img id="drawing" alt="Rendered drawing" src="__IMAGE__"><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg></div></section>
+<section><h2>3. Candidate frames</h2><div class="grid"><div><label for="newFrame">Add a frame number</label><input id="newFrame" type="number" step="any"></div><div style="align-self:end"><button id="add">Add</button></div></div>
+<table><thead><tr><th>Frame</th><th>At sliders</th><th>Over the whole ranges</th><th>Engine (Python)</th></tr></thead><tbody id="rows"></tbody></table></section>
+<section><h2>Arithmetic for the selected frame</h2><div id="detail" class="muted">Select a row.</div></section>
+<section><h2 id="ruleTitle"></h2><p class="muted" id="ruleText"></p></section>
+</main>
+<script id="payload" type="application/json">__PAYLOAD__</script>
+<script>/*__JS__*/</script>
+<script>
+const P = JSON.parse(document.getElementById('payload').textContent);
+const $ = (id) => document.getElementById(id);
+const COLORS = {PASS: 'var(--teal)', FAIL: 'var(--red)', DEPENDS_ON: 'var(--amber)'};
+const state = {zero: P.facts.frame_zero.values[0], unknown: {}, A: {}, B: {}, awaiting: null, frames: P.frames.slice(), selected: null};
+for (const k of unknownKeys(P)) state.unknown[k] = (P.facts[k].lo + P.facts[k].hi) / 2;
+const native = (k, v) => v / P.facts[k].factor;
+const fmt = (v, d = 3) => (Math.round(v * 10 ** d) / 10 ** d).toString();
+const ctx = () => ({unknown: state.unknown, zero: state.zero});
+const svg = $('overlay'), img = $('drawing');
+const W = () => img.naturalWidth || 1, H = () => img.naturalHeight || 1;
+const calibrated = () => state.A.px != null && state.B.px != null && state.A.frame != null && state.B.frame != null && state.A.frame !== state.B.frame;
+const px = (f) => state.A.px + (f - state.A.frame) * (state.B.px - state.A.px) / (state.B.frame - state.A.frame);
+const el = (tag, attrs, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text) n.textContent = text; return n; };
+
+$('title').textContent = P.rule.id + ' · ' + P.rule.title + ' · ' + P.ship;
+$('sub').textContent = P.rule.clause + ' · ' + P.status + ' · mode ' + P.mode;
+$('ruleTitle').textContent = P.rule.clause + ' (' + P.rule.edition + ')';
+$('ruleText').textContent = P.rule.applicability + ' ' + P.rule.notes.join(' ');
+if (P.missing.length) { $('missing').hidden = false; $('missing').textContent = 'Cannot evaluate: the ship file does not give ' + P.missing.join(', ') + '.'; }
+for (const z of P.facts.frame_zero.values) $('zero').add(new Option(z === 'FP' ? 'FP: forward datum, frames increase aft' : 'AP: aft datum, frames increase forward', z));
+$('zeroBox').hidden = P.facts.frame_zero.values.length < 2;
+$('zero').addEventListener('change', () => { state.zero = $('zero').value; draw(); });
+
+for (const k of unknownKeys(P)) {
+  const f = P.facts[k], box = document.createElement('div');
+  box.innerHTML = '<label></label><input type="range" min="0" max="1000"><div class="muted"></div>';
+  const [label, slider, note] = box.children, lo = native(k, f.lo), hi = native(k, f.hi);
+  label.textContent = k + ' (' + (f.unit || '') + ')'; note.textContent = fmt(lo) + ' to ' + fmt(hi) + ' · ' + f.source;
+  slider.value = 500; slider.addEventListener('input', () => { state.unknown[k] = f.lo + (f.hi - f.lo) * slider.value / 1000; label.textContent = k + ' = ' + fmt(native(k, state.unknown[k])) + ' ' + (f.unit || ''); draw(); });
+  $('sliders').appendChild(box);
+}
+
+function setPoint(which, x) { state[which].px = x; draw(); }
+for (const w of ['A', 'B']) {
+  $('set' + w).addEventListener('click', () => { state.awaiting = w; draw(); });
+  $('frame' + w).addEventListener('input', () => { const v = parseFloat($('frame' + w).value); state[w].frame = Number.isFinite(v) ? v : null; draw(); });
+}
+svg.addEventListener('click', (e) => {
+  if (!state.awaiting) return;
+  const r = svg.getBoundingClientRect(); setPoint(state.awaiting, (e.clientX - r.left) * W() / r.width); state.awaiting = null;
+});
+$('add').addEventListener('click', () => { const v = parseFloat($('newFrame').value); if (Number.isFinite(v) && !state.frames.includes(v)) { state.frames.push(v); state.frames.sort((a, b) => a - b); draw(); } });
+
+const robustCache = new Map();
+function robustFor(frame) { const key = state.zero + '|' + frame; if (!robustCache.has(key)) robustCache.set(key, robust(P, state.zero, frame)); return robustCache.get(key); }
+
+function draw() {
+  svg.setAttribute('viewBox', '0 0 ' + W() + ' ' + H());
+  svg.replaceChildren();
+  $('setA').classList.toggle('on', state.awaiting === 'A'); $('setB').classList.toggle('on', state.awaiting === 'B');
+  $('calib').textContent = calibrated() ? 'Calibrated: ' + fmt(Math.abs((state.B.px - state.A.px) / (state.B.frame - state.A.frame)), 2) + ' px per frame'
+    : state.awaiting ? 'Click point ' + state.awaiting + ' on the drawing…' : 'Not calibrated';
+  for (const w of ['A', 'B']) if (state[w].px != null) {
+    svg.appendChild(el('line', {x1: state[w].px, x2: state[w].px, y1: 0, y2: H(), stroke: '#7c3aed', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke'}));
+    svg.appendChild(el('text', {x: state[w].px + 6, y: 28, fill: '#7c3aed', 'font-size': Math.max(18, H() / 45)}, w));
+  }
+  const rows = $('rows'); rows.replaceChildren();
+  if (!P.missing.length) {
+    let cur = null; try { cur = ruleEnv(P, ctx(), state.frames[0] ?? 0); } catch (e) { cur = null; }
+    if (calibrated()) {
+      const win = windowFrames(P, state.zero);
+      if (win) {
+        const band = (a, b, op, extra) => svg.appendChild(el('rect', {x: Math.min(px(a), px(b)), y: 0, width: Math.abs(px(b) - px(a)), height: H(), fill: 'var(--teal)', 'fill-opacity': op, ...extra}));
+        band(win.possible[0], win.possible[1], .12, {});
+        if (win.certain) band(win.certain[0], win.certain[1], .28, {});
+        if (cur) { const o = P.rule.overlay, a = frameAt(P, cur[o.low], ctx()), b = frameAt(P, cur[o.high], ctx());
+          for (const f of [a, b]) svg.appendChild(el('line', {x1: px(f), x2: px(f), y1: 0, y2: H(), stroke: 'var(--teal)', 'stroke-width': 2, 'stroke-dasharray': '10 6', 'vector-effect': 'non-scaling-stroke'})); }
+      }
+      const fp = frameAt(P, 0, ctx());
+      svg.appendChild(el('line', {x1: px(fp), x2: px(fp), y1: 0, y2: H(), stroke: '#111', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke'}));
+      svg.appendChild(el('text', {x: px(fp) + 6, y: H() - 14, fill: '#111', 'font-size': Math.max(18, H() / 45)}, 'FP'));
+    }
+    for (const f of state.frames) {
+      const here = outcomeAt(P, ctx(), f), rob = robustFor(f), eng = P.scan.find((s) => s.frame === f);
+      const hereV = here.ok ? 'PASS' : 'FAIL';
+      if (calibrated()) {
+        svg.appendChild(el('line', {x1: px(f), x2: px(f), y1: 0, y2: H(), stroke: COLORS[rob.verdict], 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke'}));
+        svg.appendChild(el('text', {x: px(f) + 6, y: 60 + (state.frames.indexOf(f) % 5) * Math.max(22, H() / 40), fill: COLORS[rob.verdict], 'font-size': Math.max(18, H() / 45), 'font-weight': 700}, f + ' ' + rob.verdict));
+      }
+      const tr = document.createElement('tr'); if (state.selected === f) tr.className = 'sel';
+      tr.innerHTML = '<td></td><td class="' + hereV + '">' + hereV + ' ' + fmt(here.margin ?? 0) + ' m</td><td class="' + rob.verdict + '">' + rob.verdict + (rob.margin != null ? ' ' + fmt(rob.margin) + ' m' : '') + '</td><td></td>';
+      tr.children[0].textContent = f; tr.children[3].textContent = eng ? eng.outcome + (eng.pass_when ? ': ' + eng.pass_when : '') : '—';
+      tr.style.cursor = 'pointer'; tr.addEventListener('click', () => { state.selected = f; draw(); });
+      rows.appendChild(tr);
+    }
+    if (state.selected != null) {
+      const e = ruleEnv(P, ctx(), state.selected), r = outcomeAt(P, ctx(), state.selected);
+      const lines = Object.entries(e).map(([k, v]) => k + ' = ' + fmt(v, 4));
+      $('detail').innerHTML = '<code></code>'; $('detail').firstChild.textContent = lines.join('   ') + '   →   ' + P.rule.check + ' is ' + (r.ok ? 'TRUE' : 'FALSE') + ', margin ' + fmt(r.margin ?? 0, 4) + ' m';
+    }
+  }
+}
+img.addEventListener('load', draw); if (img.complete) draw();
+</script></body></html>

@@ -32,6 +32,13 @@ class Warn(StrictModel):
     text: Nonempty
 
 
+class Overlay(StrictModel):
+    """Which derived values the drawing overlay should draw: the position under test and the legal window edges."""
+    position: Nonempty
+    low: Nonempty
+    high: Nonempty
+
+
 class Rule(StrictModel):
     id: Nonempty
     title: Nonempty
@@ -49,6 +56,7 @@ class Rule(StrictModel):
     unit: str = 'm'
     warn: Warn | None = None
     scan_input: str | None = None
+    overlay: Overlay | None = None
     notes: tuple[str, ...] = ()
     source_grade: Literal['primary', 'secondary', 'unverified'] = 'unverified'
 
@@ -93,6 +101,10 @@ def load_rule(path: Path, sources: dict[str, str]) -> Rule:
                 raise RuleError(f'{rule.id}: {label} uses undefined names {sorted(unresolved)}')
     except ExpressionError as exc:
         raise RuleError(f'{rule.id}: {exc}') from exc
+    if rule.overlay:
+        missing = {rule.overlay.position, rule.overlay.low, rule.overlay.high} - known
+        if missing:
+            raise RuleError(f'{rule.id}: overlay names undefined values {sorted(missing)}')
     order = ('unverified', 'secondary', 'primary')
     worst = min((sources[s] for s in rule.source_ids), key=order.index)
     return rule.model_copy(update={'source_grade': worst})
