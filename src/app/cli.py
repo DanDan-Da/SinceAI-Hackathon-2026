@@ -19,6 +19,8 @@ from src.engine.rules.r1 import evaluate
 from src.engine.rules.r2 import evaluate as evaluate_r2
 from src.extract.dana_accommodation import DanaAccommodation, extract_accommodation
 from src.extract.dana_v import DanaDrawing, extract_dana_v
+from src.engine.consistency import check_consistency
+from src.extract.perseus import extract_perseus
 
 app = typer.Typer(no_args_is_help=True, help='Plimsoll: evidence-backed, offline drawing checks.')
 
@@ -148,7 +150,7 @@ def check_ship(ship: Annotated[Path, typer.Option(exists=True, dir_okay=False, h
         ship_file, ruleset, overrides = load_ship(ship), load_rules(rules), _overrides(set_)
         mode = 'BENCHMARK' if assume_demo_basis else None
         results = []
-        for rule in ruleset.values():
+        for rule in (r for r in ruleset.values() if r.kind == 'expression'):     # consistency rules run via check-docs
             if scan and rule.scan_input:
                 rows = engine_scan(rule, ship_file, _frames(scan), overrides, mode)
                 for r in rows:
@@ -174,6 +176,34 @@ def check_ship(ship: Annotated[Path, typer.Option(exists=True, dir_okay=False, h
     if outcomes & {'FAIL', 'PROVISIONAL_FAIL'}:
         raise typer.Exit(1)
     if outcomes - {'PASS'}:          # provisional pass, depends on, not evaluable: nothing is settled
+        raise typer.Exit(2)
+
+
+@app.command('check-docs')
+def check_docs(pdf: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help='PERSEUS 6790.4 PDF (designs/6790.4_Final.pdf).')],
+               rules: Annotated[Path, typer.Option(help='Folder of rule files (YAML).')] = PROJECT_ROOT / 'rules',
+               output_dir: Annotated[Path, typer.Option(help='Output inside work/.')] = Path('work/check-docs')):
+    """R3: list every disagreement between the documents of one ship, with both sources. Exit 0 only when every outcome is a verified PASS."""
+    try:
+        rule = load_rules(rules).get('R3')
+        if rule is None:
+            raise ValueError(f'No R3 consistency rule in {rules}')
+        report = check_consistency(rule, list(extract_perseus(pdf).claims))
+        for r in report.results:
+            typer.echo(f'{r.rule_id} {r.outcome} {r.finding.arithmetic}')
+            for w in r.finding.warnings:
+                typer.echo(f'    note: {w}')
+        for name in report.no_claims:
+            typer.echo(f'{rule.id}.{name} NOT_EVALUABLE no document states it (no evidence, no finding)')
+        output = output_folder(output_dir)
+        work_path(output/'findings.json').write_text(
+            json.dumps([r.finding.model_dump(mode='json') for r in report.results], indent=2) + '\n', encoding='utf-8')
+    except (OSError, ValueError, RuleError, FileDataError, EmptyFileError) as exc:
+        invalid(exc)
+    outcomes = {r.outcome for r in report.results}
+    if outcomes & {'FAIL', 'PROVISIONAL_FAIL'}:
+        raise typer.Exit(1)
+    if outcomes - {'PASS'} or report.no_claims:
         raise typer.Exit(2)
 
 

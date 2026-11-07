@@ -1,0 +1,31 @@
+# R3: cross-document conflicts. A project-defined consistency check, not a regulatory requirement.
+id: R3
+title: Cross-document conflicts
+kind: consistency
+clause: "R3 consistency specification v1"
+edition: "R3 consistency spec v1; precedence per PERSEUS spec section 1.1 (p.10)"
+source_ids: [R3-SPEC-v1, PERSEUS-SPEC-1.1]
+applicability: >-
+  Any ship whose documents state the same quantity more than once. Compares only documents of the same ship and
+  the same design revision; never mixes revisions. Not a regulatory requirement: a FAIL means the documents disagree.
+source_text: >-
+  A quantity stated in two documents of one ship (specification, general arrangement, weight estimate) must have
+  the same value. Every disagreement is listed with both sources. A quantity stated in one document only is
+  provisional (not cross-checked), never a silent pass.
+quantities:
+  - {name: crew,                   title: Crew,                           unit: persons}
+  - {name: persons_total,          title: Total persons on board,         unit: persons}
+  - {name: liferaft_count,         title: Number of liferafts,            unit: count}
+  - {name: liferaft_capacity_each, title: Capacity of each liferaft,      unit: persons}
+  - {name: liferaft_capacity_total, title: Total liferaft capacity,       unit: persons}
+  - {name: speed,                  title: Speed,                          unit: kn}
+  - {name: loa,                    title: Length overall,                 unit: m, tolerance: 0.01}
+  - {name: beam,                   title: Beam,                           unit: m, tolerance: 0.01}
+  - {name: depth,                  title: Depth,                          unit: m, tolerance: 0.01}
+precedence: [spec, ga]
+precedence_basis: "PERSEUS spec section 1.1, p.10: Specification shall prevail over the general arrangement"
+distinct_pairs:
+  - {a: lbp, b: lwl, note: "length between perpendiculars (weight estimate) and length at waterline (spec) are different quantities; confirm which one each document means"}
+notes:
+  - "Precedence is reported as a warning only; it never turns a FAIL into a PASS. It does not cover the weight estimate."
+  - "GA values on PERSEUS p.72 are read by eye (no text layer): method user_input, confidence 0.85."

@@ -1,10 +1,10 @@
 """Rule files (YAML) and the source register. A rule must cite sources that exist in rules/SOURCES.md."""
 import re
 from pathlib import Path
-from typing import Literal
+from typing import Annotated, Literal
 
 import yaml
-from pydantic import model_validator
+from pydantic import Field, model_validator
 
 from src.engine.expr import ExpressionError, names, parse
 from src.engine.model import Nonempty, StrictModel
@@ -39,18 +39,37 @@ class Overlay(StrictModel):
     high: Nonempty
 
 
+class Quantity(StrictModel):
+    """One quantity a consistency rule compares across documents."""
+    name: Nonempty
+    title: Nonempty
+    unit: str | None = None
+    tolerance: Annotated[float, Field(ge=0)] = 0.0     # largest difference still counted as agreement (rounding)
+
+
+class DistinctPair(StrictModel):
+    """Two different quantities that look alike (e.g. LBP and LWL): listed as a check, never as a conflict."""
+    a: Nonempty
+    b: Nonempty
+    note: Nonempty
+
+
 class Rule(StrictModel):
     id: Nonempty
     title: Nonempty
-    kind: Literal['expression']
+    kind: Literal['expression', 'consistency']
     clause: Nonempty
     edition: Nonempty
     source_ids: tuple[str, ...]
     applicability: Nonempty
     source_text: Nonempty
-    inputs: tuple[RuleInput, ...]
+    inputs: tuple[RuleInput, ...] = ()
     derived: dict[str, str] = {}
-    check: Nonempty
+    check: str | None = None
+    quantities: tuple[Quantity, ...] = ()               # consistency rules only
+    distinct_pairs: tuple[DistinctPair, ...] = ()
+    precedence: tuple[str, ...] = ()                    # document keys, most authoritative first
+    precedence_basis: str | None = None                 # the clause that sets the precedence
     margin: str | None = None
     measured: str | None = None
     unit: str = 'm'
@@ -59,6 +78,25 @@ class Rule(StrictModel):
     overlay: Overlay | None = None
     notes: tuple[str, ...] = ()
     source_grade: Literal['primary', 'secondary', 'unverified'] = 'unverified'
+
+    @model_validator(mode='after')
+    def shape_matches_kind(self):
+        if self.kind == 'expression':
+            if not self.inputs or not self.check:
+                raise ValueError('an expression rule needs inputs and a check')
+            if self.quantities or self.distinct_pairs or self.precedence:
+                raise ValueError('quantities / distinct_pairs / precedence belong to consistency rules')
+        else:
+            if not self.quantities:
+                raise ValueError('a consistency rule needs at least one quantity')
+            if self.inputs or self.check or self.derived or self.margin or self.measured:
+                raise ValueError('a consistency rule takes quantities, not inputs / check / derived / margin / measured')
+            declared = [q.name for q in self.quantities]
+            if len(set(declared)) != len(declared):
+                raise ValueError('duplicate quantity name')
+            if self.precedence and not self.precedence_basis:
+                raise ValueError('precedence needs precedence_basis (the clause that sets it)')
+        return self
 
 
 def load_sources(path: Path) -> dict[str, str]:
@@ -84,6 +122,8 @@ def load_rule(path: Path, sources: dict[str, str]) -> Rule:
     unknown = [s for s in rule.source_ids if s not in sources]
     if unknown:
         raise RuleError(f'{rule.id}: source_id not in rules/SOURCES.md: {", ".join(unknown)}')
+    if rule.kind == 'consistency':
+        return rule.model_copy(update={'source_grade': _worst_grade(rule, sources)})
     known = {i.name for i in rule.inputs}
     expressions = [(f'derived {k}', v) for k, v in rule.derived.items()]
     try:
@@ -105,9 +145,12 @@ def load_rule(path: Path, sources: dict[str, str]) -> Rule:
         missing = {rule.overlay.position, rule.overlay.low, rule.overlay.high} - known
         if missing:
             raise RuleError(f'{rule.id}: overlay names undefined values {sorted(missing)}')
+    return rule.model_copy(update={'source_grade': _worst_grade(rule, sources)})
+
+
+def _worst_grade(rule: Rule, sources: dict[str, str]) -> str:
     order = ('unverified', 'secondary', 'primary')
-    worst = min((sources[s] for s in rule.source_ids), key=order.index)
-    return rule.model_copy(update={'source_grade': worst})
+    return min((sources[s] for s in rule.source_ids), key=order.index)
 
 
 def load_rules(directory: Path) -> dict[str, Rule]:
