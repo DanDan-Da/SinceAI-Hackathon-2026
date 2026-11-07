@@ -29,5 +29,6 @@ warn:
   text: "Low margin: less than half a frame spacing."
 scan_input: collision_bulkhead_frame
 notes:
+  - "L is the Load Lines length (ICLL) per SOLAS II-1/2.5, not LPP and not the subdivision length Ls. VERIFY against the SOLAS II-1 edition Meyer names."
   - "Limits are inclusive. 12.2 applies only when part of the ship below the waterline extends forward of the FP."
   - "Not checked: watertightness, vertical extent (12.6), openings, Administration exceptions, later amendments."

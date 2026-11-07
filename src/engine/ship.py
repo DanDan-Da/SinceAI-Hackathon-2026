@@ -7,6 +7,7 @@ from typing import Literal
 import yaml
 from pydantic import field_validator, model_validator
 
+from src.engine.expr import parse
 from src.engine.model import Evidence, Mode, Nonempty, StrictModel
 
 LENGTH_TO_M = {'m': Decimal(1), 'ft': Decimal('0.3048'), 'in': Decimal('0.0254')}
@@ -25,6 +26,7 @@ class Fact(StrictModel):
     evidence: Evidence | None = None
     assumed: bool = False
     note: str | None = None
+    expr: str | None = None      # computed fact: an expression over other facts (metres), e.g. bulb tip minus FP offset
 
     @field_validator('value', mode='before')
     @classmethod
@@ -33,6 +35,10 @@ class Fact(StrictModel):
 
     @model_validator(mode='after')
     def consistent(self):
+        if self.expr is not None:
+            if self.value is not None or self.range or self.candidates:
+                raise ValueError('A computed fact (expr) cannot also carry a value, range or candidates')
+            parse(self.expr)
         if self.value is not None and (self.range or self.candidates):
             raise ValueError('A fact with a known value cannot also carry a range or candidates')
         if self.range and self.range[0] > self.range[1]:
@@ -47,7 +53,8 @@ class Fact(StrictModel):
 class Settings(StrictModel):
     frame_zero: Fact
     frame_spacing: Fact
-    ap_to_fp: Fact | None = None
+    ap_to_fp: Fact | None = None      # frame 0 = AP: distance AP to FP
+    fp_offset: Fact | None = None     # frame 0 = forward datum: how far the FP lies forward of Frame 0 (0 = Frame 0 is the FP)
 
 
 class Ship(StrictModel):
@@ -60,7 +67,7 @@ class Ship(StrictModel):
     sha256: str
 
     def get(self, name: str) -> Fact | None:
-        if name in ('frame_zero', 'frame_spacing', 'ap_to_fp'):
+        if name in ('frame_zero', 'frame_spacing', 'ap_to_fp', 'fp_offset'):
             return getattr(self.settings, name)
         return self.facts.get(name)
 

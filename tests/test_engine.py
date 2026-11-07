@@ -9,7 +9,9 @@ from src.engine.loader import load_rules
 from src.engine.ship import load_ship
 
 ROOT = Path(__file__).parents[1]
+FT_M = .3048
 FIX = Path(__file__).parent / 'fixtures/ships'
+SHIPS = ROOT / 'ships'
 
 
 @pytest.fixture(scope='module')
@@ -17,13 +19,13 @@ def r1():
     return load_rules(ROOT / 'rules')['R1']
 
 
-def ship(name='illustrative-m-ap.yaml'):
-    return load_ship(FIX / name)
+def ship(name='dana_v_illustrative.yaml'):
+    return load_ship((SHIPS if (SHIPS / name).exists() else FIX) / name)
 
 
-def edited(tmp_path, name='illustrative-m-ap.yaml', **changes):
+def edited(tmp_path, name='dana_v_illustrative.yaml', **changes):
     """Copy a fixture ship with fact/setting edits: edited(tmp, bulb_projection={'value': 'unknown'})."""
-    data = yaml.safe_load((FIX / name).read_text(encoding='utf-8'))
+    data = yaml.safe_load(((SHIPS if (SHIPS / name).exists() else FIX) / name).read_text(encoding='utf-8'))
     for key, patch in changes.items():
         section = data['settings'] if key in data['settings'] else data['facts']
         section[key] = {**section[key], **patch}
@@ -126,3 +128,57 @@ def test_missing_fact_is_reported_by_name(r1, tmp_path):
     s = edited(tmp_path, statutory_length={'value': 'unknown'}, bulb_projection={'value': 0, 'range': '__drop__'})
     r = check(r1, s)
     assert r.outcome == 'NEEDS_INPUT' and 'statutory_length' in r.finding.missing_inputs
+
+
+# --- FP is separate from Frame 0; computed facts; Dana illustrative = ships/dana_v_illustrative.yaml ---
+
+def test_fp_offset_moves_the_bulkhead_aft_of_a_forward_datum_fp(r1, tmp_path):
+    s = edited(tmp_path, 'illustrative-ft-fp.yaml', fp_offset={'value': 1.0})      # FP 1 ft forward of Frame 0
+    r = check(r1, s)
+    assert r.finding.measured_value == pytest.approx(15 * FT_M)                        # frame 7: 14 ft + 1 ft
+    assert r.finding.margin == pytest.approx(1.476, abs=1e-3)
+
+
+def test_forward_datum_without_an_fp_offset_is_needs_input_not_a_silent_zero(r1, tmp_path):
+    s = edited(tmp_path, 'illustrative-ft-fp.yaml', fp_offset={'value': 'unknown'})
+    r = check(r1, s)
+    assert r.outcome == 'NEEDS_INPUT' and 'fp_offset' in r.finding.missing_inputs
+
+
+def test_frame_zero_value_may_be_written_as_a_descriptive_forward_datum(r1, tmp_path):
+    s = edited(tmp_path, 'illustrative-ft-fp.yaml', frame_zero={'value': 'FP-side/forward datum'})
+    assert check(r1, s).outcome == 'PASS'
+
+
+def test_computed_fact_uses_the_same_unknown_as_the_position_so_they_stay_correlated(r1, tmp_path):
+    data = yaml.safe_load((FIX / 'illustrative-ft-fp.yaml').read_text(encoding='utf-8'))
+    data['settings']['fp_offset'] = {'value': 'unknown', 'unit': 'ft', 'range': [0, 1.5], 'source': 'fixture range'}
+    data['facts']['bulb_forward_of_frame0'] = {'value': 7.5, 'unit': 'ft', 'source': 'fixture', 'assumed': True}
+    data['facts']['bulb_projection'] = {'expr': 'max(bulb_forward_of_frame0 - fp_offset, 0)', 'unit': 'ft', 'source': 'derived'}
+    path = tmp_path / 'computed.yaml'
+    path.write_text(yaml.safe_dump(data), encoding='utf-8')
+    r = check(r1, load_ship(path))
+    assert r.outcome == 'PASS'
+    assert any('bulb_projection' in step and 'max(' in step for step in r.finding.arithmetic_steps)
+    assert 'bulb_projection' not in {i.name for i in r.finding.inputs}           # its inputs are listed, not the derived value
+    assert {'bulb_forward_of_frame0', 'fp_offset'} <= {i.name for i in r.finding.inputs}
+
+
+def test_computed_fact_with_an_unknown_dependency_names_it(r1, tmp_path):
+    data = yaml.safe_load((FIX / 'illustrative-ft-fp.yaml').read_text(encoding='utf-8'))
+    data['facts']['bulb_projection'] = {'expr': 'bulb_forward_of_frame0 - 1', 'unit': 'ft', 'source': 'derived'}
+    path = tmp_path / 'missingdep.yaml'
+    path.write_text(yaml.safe_dump(data), encoding='utf-8')
+    r = check(r1, load_ship(path))
+    assert r.outcome == 'NEEDS_INPUT' and 'bulb_forward_of_frame0' in r.finding.missing_inputs
+
+
+def test_flipping_frame_direction_in_the_ship_file_changes_the_dana_result_with_no_code_change(r1, tmp_path):
+    base = check(r1, ship('dana_v_illustrative.yaml'))
+    flipped = check(r1, edited(tmp_path, 'dana_v_illustrative.yaml', frame_zero={'value': 'FP'}))
+    assert base.outcome == 'DEPENDS_ON' and 'x <= 0.34 m' in base.pass_when
+    assert flipped.outcome == 'FAIL'                                                   # frame 102 * 0.6 m aft of the FP: 61.2 m
+
+
+def test_l_is_documented_as_the_load_lines_length_to_verify(r1):
+    assert 'Load Lines length' in ' '.join(r1.notes) and 'VERIFY' in ' '.join(r1.notes)

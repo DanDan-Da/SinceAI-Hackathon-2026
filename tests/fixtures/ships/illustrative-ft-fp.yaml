@@ -1,11 +1,12 @@
-# ILLUSTRATIVE - unverified numbers. Imperial ship with frame 0 at the FP, to prove units and datum are inputs.
+# ILLUSTRATIVE - unverified numbers. Imperial ship with a forward datum (frames increase aft), to prove units and datum are inputs.
 ship: ILLUSTRATIVE-FT-FP
 status: "ILLUSTRATIVE - unverified numbers"
 mode: BENCHMARK
 settings:
-  frame_zero:    {value: FP, source: "fixture: frames count aft from the forward perpendicular", assumed: true}
+  frame_zero:    {value: FP, source: "fixture: frames count aft from a forward datum", assumed: true}
   frame_spacing: {value: 2.0, unit: ft, source: "fixture", assumed: true}
+  fp_offset:     {value: 0, unit: ft, source: "fixture: FP at frame 0", assumed: true}
 facts:
-  statutory_length:         {value: 200.0, unit: ft, source: "fixture: statutory length L", assumed: true}
+  statutory_length:         {value: 200.0, unit: ft, source: "fixture: Load Lines length L", assumed: true}
   collision_bulkhead_frame: {value: 7, unit: frame, source: "fixture", assumed: true}
   bulb_projection:          {value: 0, unit: ft, source: "fixture: no bulb", assumed: true}

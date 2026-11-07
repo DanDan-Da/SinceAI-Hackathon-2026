@@ -1,0 +1,14 @@
+# ILLUSTRATIVE - unverified numbers. Frame 0 at the AP, frames increase forward. Not the evidence-backed Dana V file
+# (that is ships/dana-v.yaml, generated from the reviewed extraction).
+ship: DANA-V-ILLUSTRATIVE
+status: "ILLUSTRATIVE - unverified numbers"
+mode: BENCHMARK
+settings:
+  frame_zero:    {value: AP, source: "illustrative: frame 0 at the aft perpendicular, frames increase forward", assumed: true}
+  frame_spacing: {value: 0.60, unit: m, source: "illustrative", assumed: true}
+  ap_to_fp:      {value: 67.40, unit: m, source: "illustrative: AP to FP distance", assumed: true}
+  fp_offset:     {value: 0, unit: m, source: "illustrative: only used if frame 0 is a forward datum; FP at frame 0", assumed: true}
+facts:
+  statutory_length:         {value: 67.40, unit: m, source: "illustrative: Load Lines length L (ICLL)", assumed: true}
+  collision_bulkhead_frame: {value: 102, unit: frame, source: "illustrative", assumed: true}
+  bulb_projection:          {value: unknown, unit: m, range: [0, 4], source: "illustrative: bulb projection forward of the FP not stated; plausible 0-4 m"}

@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from src.engine.expr import Interval, evaluate, parse, point
+from src.engine.expr import Interval, evaluate, names, parse, point
 from src.engine.loader import Rule
 from src.engine.model import Conditional, Evidence, Finding, Input, Mode
 from src.engine.ship import LENGTH_TO_M, Fact, Ship, ShipError
@@ -45,6 +45,7 @@ class Dom:
     hi: Decimal | None = None
     values: tuple = ()
     status: str = 'CONFIRMED'
+    deps: tuple = ()                 # computed facts: the fact names the expression uses
 
 
 def _num(v) -> Decimal:
@@ -59,6 +60,8 @@ def _resolve(name: str, fact: Fact | None, unit: str | None, overrides: dict) ->
                     note='HYPOTHETICAL override supplied at run time')
     if fact is None:
         fact = Fact(source='not present in the ship file')
+    if fact.expr:
+        return Dom(name, fact, 'computed', LENGTH_TO_M.get(fact.unit, Decimal(1)), status='CONFIRMED')
     if unit == 'm' and fact.unit not in LENGTH_TO_M:
         raise EngineError(f'{name}: the rule needs a length but the ship file gives unit {fact.unit!r}')
     if unit not in (None, 'm') and fact.unit not in (None, unit):
@@ -75,6 +78,16 @@ def _resolve(name: str, fact: Fact | None, unit: str | None, overrides: dict) ->
         vals = tuple(c if isinstance(c, str) else _num(c) * factor for c in fact.candidates)
         return Dom(name, fact, 'set', factor, values=vals, status='RANGE')
     return Dom(name, fact, 'missing', factor, status='MISSING')
+
+
+def _norm_zero(v) -> str:
+    """frame_zero may be written descriptively ("FP-side/forward datum"): AP = frames increase forward, FP = frames increase aft."""
+    s = str(v).strip().upper()
+    if s.startswith('FP'):
+        return 'FP'
+    if s.startswith('AP'):
+        return 'AP'
+    raise EngineError(f'frame_zero must be an AP or an FP datum, got {v!r}')
 
 
 def _native(dom: Dom, v: Decimal) -> float:
@@ -102,6 +115,12 @@ def _setup(rule: Rule, ship: Ship, overrides: dict) -> Setup:
         if fact_name not in doms:
             doms[fact_name] = _resolve(fact_name, ship.get(fact_name), unit, overrides)
             order.append(fact_name)
+            if doms[fact_name].kind == 'computed':
+                deps = tuple(sorted(names(parse(doms[fact_name].fact.expr))))
+                doms[fact_name].deps = deps
+                for dep in deps:
+                    f = ship.get(dep)
+                    need(dep, 'm' if f is not None and f.unit in LENGTH_TO_M else (f.unit if f is not None else None))
         return doms[fact_name]
 
     for i in rule.inputs:
@@ -114,11 +133,11 @@ def _setup(rule: Rule, ship: Ship, overrides: dict) -> Setup:
         need('frame_zero', None)
         need('frame_spacing', 'm')
         fz = doms['frame_zero']
-        if fz.kind == 'missing' or any(v not in ('AP', 'FP') for v in fz.values):
-            if fz.kind != 'missing':
-                raise EngineError('frame_zero must be AP or FP')
+        fz.values = tuple(_norm_zero(v) for v in fz.values)
         if 'AP' in fz.values:
             need('ap_to_fp', 'm')
+        if 'FP' in fz.values:
+            need('fp_offset', 'm')
     return Setup(rule, doms, inputs, frames, order)
 
 
@@ -129,6 +148,8 @@ def _nm(v: Interval) -> Interval:
 def _box_eval(setup: Setup, assign: dict, box: dict[str, Interval]):
     """Evaluate derived values, check and margin for one discrete assignment and one continuous box."""
     def iv(dom: Dom) -> Interval:
+        if dom.kind == 'computed':
+            return evaluate(parse(dom.fact.expr), {d: iv(setup.doms[d]) for d in dom.deps})
         if dom.name in box:
             return box[dom.name]
         if dom.kind == 'set':
@@ -138,12 +159,15 @@ def _box_eval(setup: Setup, assign: dict, box: dict[str, Interval]):
     env, steps = {}, []
     for var, dom in setup.inputs.items():
         env[var] = iv(dom)
+        if dom.kind == 'computed':
+            steps.append(f'{dom.name} = {dom.fact.expr} = {env[var]} m')
     for var, fact_name in setup.frame_inputs.items():
         f, sp = iv(setup.doms[fact_name]), iv(setup.doms['frame_spacing'])
         fz = assign.get('frame_zero') or setup.doms['frame_zero'].values[0]
         if fz == 'FP':
-            env[var] = _nm(f * sp)
-            steps.append(f'{var} = frame {f} * frame_spacing {sp} m = {env[var]} m aft of the FP (frame 0 at the FP)')
+            fpo = iv(setup.doms['fp_offset'])
+            env[var] = _nm(f * sp + fpo)
+            steps.append(f'{var} = frame {f} * frame_spacing {sp} m + fp_offset {fpo} m = {env[var]} m aft of the FP (forward datum: frames increase aft)')
         else:
             ap = iv(setup.doms['ap_to_fp'])
             env[var] = _nm(ap - f * sp)
@@ -154,6 +178,17 @@ def _box_eval(setup: Setup, assign: dict, box: dict[str, Interval]):
     tri = evaluate(parse(setup.rule.check), env)
     margin = evaluate(parse(setup.rule.margin), env) if setup.rule.margin else None
     return tri, env, margin, steps
+
+
+def _corner_margin(setup, assign, cont, verdict, fallback):
+    """True worst-case margin over the box: exact point evaluations at every corner and midpoint (exact for
+    piecewise-linear rules). The interval margin is only a loose bound because it treats repeated unknowns as independent."""
+    if not cont:
+        return fallback
+    axes = [[d.lo, (d.lo + d.hi) / 2, d.hi] for d in cont]
+    samples = [_box_eval(setup, assign, {d.name: point(v) for d, v in zip(cont, combo)})[2]
+               for combo in itertools.product(*axes)]
+    return _worst_margin(samples, verdict) or fallback
 
 
 def _scalar(setup, assign, fixed_box, var, v) -> bool:
@@ -216,10 +251,9 @@ def _classify(setup: Setup, assign: dict) -> ComboResult:
         raise EngineError('At most two unknown ranges are supported per check')
     box = {d.name: Interval(d.lo, d.hi) for d in cont}
     tri, env, margin, steps = _box_eval(setup, assign, box)
-    if tri is True:
-        return ComboResult(assign, 'PASS', margin=margin, env=env, steps=steps)
-    if tri is False:
-        return ComboResult(assign, 'FAIL', margin=margin, env=env, steps=steps)
+    if tri is not None:
+        verdict = 'PASS' if tri else 'FAIL'
+        return ComboResult(assign, verdict, margin=_corner_margin(setup, assign, cont, verdict, margin), env=env, steps=steps)
     # Interval arithmetic is inconclusive (it over-approximates): confirm by sweep + bisection.
     first = cont[0]
     if len(cont) == 1:
@@ -306,7 +340,7 @@ def check(rule: Rule, ship: Ship, overrides: dict | None = None, mode: Mode | No
     overrides = dict(overrides or {})
     mode = mode or ship.mode
     setup = _setup(rule, ship, overrides)
-    doms = [setup.doms[n] for n in setup.order]
+    doms = [setup.doms[n] for n in setup.order if setup.doms[n].kind != 'computed']
     inputs = tuple(_input_for(ship, d) for d in doms)
     evidence = tuple({e.model_dump_json(): e for e in (i.source for i in inputs)}.values())
     common = dict(rule_id=rule.id, clause=rule.clause, rule_edition=rule.edition,
