@@ -20,13 +20,15 @@ settings:
     value: unknown
     unit: ft
     range: [0, 1.5]
-    source: "FP position relative to Frame 0 is not stated. Sensitivity range: the FP is 0-1.5 ft forward of Frame 0 (stem at the 85%-of-depth waterline). Kept separate from Frame 0"
+    source: "ASSUMED. FP position relative to Frame 0 is not stated. Range: the FP is 0-1.5 ft forward of Frame 0 (stem at the 85%-of-depth waterline). Kept separate from Frame 0"
+    settled_by: "drawing locating the FP relative to Frame 0 (lines plan, offsets or a dimensioned bow profile)"
 facts:
   statutory_length:
     value: unknown
     unit: m
-    range: [56.1, 60.8]
-    source: "PLACEHOLDER range (waterline 184 ft to length overall 199.5 ft). Load Lines length (ICLL) not yet confirmed. VERIFY against the SOLAS II-1 edition Meyer names"
+    range: [55, 61]
+    source: "ASSUMED placeholder range 55-61 m. The Load Lines length (ICLL) is not yet confirmed; do NOT use the waterline length as L. VERIFY against the SOLAS II-1 edition Meyer names"
+    settled_by: "approved freeboard calculation / load line certificate stating the Load Lines length"
   collision_bulkhead_frame:
     value: 5
     unit: frame
@@ -37,8 +39,9 @@ facts:
     value: 7.5
     unit: ft
     assumed: true
-    source: "measured from the PDF scale: unverified, approximate"
+    source: "ASSUMED. Measured from the PDF scale: unverified, approximate"
     note: "unverified, approximate"
+    settled_by: "lines plan / offset table or a dimensioned bow drawing giving the bulb tip position"
   bulb_projection:
     expr: "max(bulb_forward_of_frame0 - fp_offset, 0)"
     unit: ft

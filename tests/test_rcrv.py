@@ -5,6 +5,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
+from tests.outcome import core
 from src.engine.engine import check, scan
 from src.engine.loader import load_rules
 from src.engine.ship import Fact, load_ship
@@ -29,7 +30,7 @@ def test_rev_j_facts_are_exactly_what_the_drawing_reading_says(rcrv):
     assert s.frame_spacing.value == 2 and s.frame_spacing.unit == 'ft'
     assert s.fp_offset.value is None and s.fp_offset.range == (0, 1.5) and s.fp_offset.unit == 'ft'
     assert f['collision_bulkhead_frame'].value == 5
-    assert f['statutory_length'].value is None and f['statutory_length'].range == (56.1, 60.8) and f['statutory_length'].unit == 'm'
+    assert f['statutory_length'].value is None and f['statutory_length'].range == (55, 61) and f['statutory_length'].unit == 'm'
     assert 'VERIFY' in f['statutory_length'].source and 'Load Lines' in f['statutory_length'].source
     assert f['bulb_forward_of_frame0'].value == 7.5 and f['bulb_forward_of_frame0'].assumed
     assert 'unverified' in f['bulb_forward_of_frame0'].source
@@ -50,7 +51,7 @@ def oracle_pass_fail(frame, grid=40):
     seen = set()
     for i in range(grid + 1):
         for j in range(grid + 1):
-            L = 56.1 + (60.8 - 56.1) * i / grid
+            L = 55 + (61 - 55) * i / grid
             fpo = 1.5 * j / grid * FT
             x = max(7.5 * FT - fpo, 0)
             pos = frame * 2 * FT + fpo
@@ -64,30 +65,38 @@ def oracle_pass_fail(frame, grid=40):
 
 def test_collision_bulkhead_at_frame_5_passes_for_every_value_in_the_ranges(r1, rcrv):
     r = check(r1, rcrv, mode='BENCHMARK')
-    assert r.outcome == 'PASS'
+    assert core(r.outcome) == 'PASS'
     expected = oracle_pass_fail(5)
     assert expected[0] == 'PASS' and r.finding.margin == pytest.approx(expected[1], abs=2e-3)
-    assert r.finding.margin == pytest.approx(0.92, abs=0.01)           # worst case: L = 60.8 m, FP at Frame 0
+    assert r.finding.margin == pytest.approx(0.913, abs=0.005)         # worst case: L = 61 m, FP at Frame 0
     names = {i.name: i.status for i in r.finding.inputs}
     assert names['fp_offset'] == 'RANGE' and names['statutory_length'] == 'RANGE'
 
 
-def test_result_does_not_even_depend_on_the_bulb_measurement(r1, rcrv):
-    for bulb_ft in (0, 1.5, 3, 7.5, 13.12):
+def test_result_holds_for_any_bulb_measurement_that_is_actually_a_bulb(r1, rcrv):
+    for bulb_ft in (1.5, 3, 7.5, 13.12):
         r = check(r1, rcrv, overrides={'bulb_forward_of_frame0': bulb_ft}, mode='BENCHMARK')
-        assert r.outcome == 'PASS', bulb_ft
+        assert core(r.outcome) == 'PASS', bulb_ft
 
 
-def test_assessment_blocks_only_on_the_unverified_bulb_measurement(r1, rcrv):
+def test_with_no_bulb_at_all_frame_5_is_marginal_to_two_millimetres(r1, rcrv):
+    # x = 0: lower limit 0.05 L = 3.05 m at L = 61 m, but frame 5 with the FP at Frame 0 is 5 * 0.6096 = 3.048 m.
+    r = check(r1, rcrv, overrides={'bulb_forward_of_frame0': 0}, mode='BENCHMARK')
+    assert r.outcome == 'DEPENDS_ON' and r.finding.verdict == 'NOT_EVALUABLE'
+    assert any(abs(t - 60.96) < 1e-6 for t in r.thresholds)        # 3.048 m / 0.05: passes only if L <= 60.96 m
+
+
+def test_result_is_provisional_because_three_inputs_are_assumed(r1, rcrv):
     r = check(r1, rcrv)
-    assert r.outcome == 'NEEDS_INPUT' and r.finding.missing_inputs == ('bulb_forward_of_frame0',)
+    assert r.outcome == 'PROVISIONAL_PASS' and r.finding.verdict == 'NOT_EVALUABLE'
+    assert set(r.finding.missing_inputs) == {'statutory_length', 'fp_offset', 'bulb_forward_of_frame0'}
 
 
 def test_negative_frames_are_forward_and_every_frame_agrees_with_the_independent_oracle(r1, rcrv):
     rows = scan(r1, rcrv, range(-3, 16), mode='BENCHMARK')
-    assert {r.frame: r.outcome for r in rows} == {f: oracle_pass_fail(f)[0] for f in range(-3, 16)}
-    assert next(r for r in rows if r.frame == -3).outcome == 'FAIL'      # forward of the FP-side datum: not a legal position
-    assert 5 in [r.frame for r in rows if r.outcome == 'PASS']
+    assert {r.frame: core(r.outcome) for r in rows} == {f: oracle_pass_fail(f)[0] for f in range(-3, 16)}
+    assert core(next(r for r in rows if r.frame == -3).outcome) == 'FAIL'      # forward of the FP-side datum: not a legal position
+    assert 5 in [r.frame for r in rows if core(r.outcome) == 'PASS']
 
 
 def test_flipping_only_the_ship_file_frame_direction_changes_the_result(r1, tmp_path):
@@ -100,7 +109,7 @@ def test_flipping_only_the_ship_file_frame_direction_changes_the_result(r1, tmp_
     for name, data in (('base', base), ('flipped', flipped)):
         path = tmp_path / f'{name}.yaml'
         path.write_text(yaml.safe_dump(data), encoding='utf-8')
-        results[name] = check(r1, load_ship(path), mode='BENCHMARK').outcome
+        results[name] = core(check(r1, load_ship(path), mode='BENCHMARK').outcome)
     assert results == {'base': 'PASS', 'flipped': 'FAIL'}              # frame 5 counted forward from the AP: nowhere near the FP
 
 
@@ -108,9 +117,9 @@ def test_flipping_only_the_ship_file_frame_direction_changes_the_result(r1, tmp_
 def test_a_margin_never_contradicts_its_verdict(r1, path):
     for r in scan(r1, load_ship(ROOT / path), range(-5, 125), mode='BENCHMARK'):
         f = r.finding
-        if r.outcome == 'PASS':
+        if core(r.outcome) == 'PASS':
             assert f.margin is not None and f.margin >= -1e-9, (path, r.frame, f.margin)
-        if r.outcome == 'FAIL':
+        if core(r.outcome) == 'FAIL':
             assert f.margin is not None and f.margin < 0, (path, r.frame, f.margin)
 
 

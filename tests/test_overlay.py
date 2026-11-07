@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.outcome import core
 from src.app.overlay import build_payload, render_html
 from src.engine.engine import scan
 from src.engine.loader import load_rules
@@ -39,7 +40,7 @@ def test_payload_carries_rule_expressions_and_ship_facts_in_metres():
     f = p['facts']
     assert f['frame_spacing'] == {**f['frame_spacing'], 'kind': 'fixed', 'value': pytest.approx(0.6096)}
     assert f['fp_offset']['kind'] == 'range' and f['fp_offset']['hi'] == pytest.approx(1.5 * .3048)
-    assert f['statutory_length']['lo'] == 56.1 and f['bulb_projection']['kind'] == 'computed'
+    assert f['statutory_length']['lo'] == 55 and f['bulb_projection']['kind'] == 'computed'
     assert f['frame_zero']['values'] == ['FP']
     assert [s['frame'] for s in p['scan']][:2] == [-3, -2] and p['mode'] == 'BENCHMARK'
 
@@ -82,7 +83,7 @@ def test_js_agrees_with_the_python_engine_on_every_frame(ship, tmp_path, r1):
     js = run_js(p, tmp_path)
     py = {r.frame: r for r in scan(r1, load_ship(ROOT / ship), frames, mode='BENCHMARK')}
     for f in frames:
-        want = py[f].outcome
+        want = core(py[f].outcome)
         assert js[str(f)]['verdict'] == want, (ship, f, js[str(f)], want)
         if want in ('PASS', 'FAIL'):
             assert js[str(f)]['margin'] == pytest.approx(py[f].finding.margin, abs=1e-6), (ship, f)

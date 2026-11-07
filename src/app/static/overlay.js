@@ -153,4 +153,10 @@ function windowFrames(P, zero) {
   }
   return {possible, certain: certain[0] <= certain[1] ? certain : null};
 }
-if (typeof module !== 'undefined') module.exports = {parse, evaluate, outcomeAt, robust, windowFrames, positionAft, frameAt, samples, unknownKeys, ruleEnv};
+/* A result is only final when every input is VERIFIED; with any ASSUMED fact it is provisional, never shown as PASS/FAIL. */
+const anyAssumed = (P) => Object.values(P.facts).some((f) => f.basis === 'ASSUMED');
+function label(verdict, assumed) {
+  if (verdict === 'PASS' || verdict === 'FAIL') return assumed ? 'PROVISIONAL ' + verdict : verdict;
+  return verdict.replace(/_/g, ' ');
+}
+if (typeof module !== 'undefined') module.exports = {anyAssumed, label, parse, evaluate, outcomeAt, robust, windowFrames, positionAft, frameAt, samples, unknownKeys, ruleEnv};

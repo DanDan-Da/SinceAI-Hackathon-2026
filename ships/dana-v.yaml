@@ -9,6 +9,7 @@ settings:
     value: AP
     assumed: true
     source: 'A1: frame 0 taken as the aft perpendicular (aft-peak WT marker at frame 4; markers ascend forward)'
+    settled_by: frame-line drawing or lines plan confirming frame 0 at the AP
     evidence:
       document: dana-v.pdf
       sha256: 764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d
@@ -43,6 +44,7 @@ settings:
     unit: m
     assumed: true
     source: 'A1: FP taken LPP forward of frame 0'
+    settled_by: drawing locating the AP and the FP (lines plan)
     evidence:
       document: dana-v.pdf
       sha256: 764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d
@@ -60,7 +62,8 @@ facts:
     value: 67.4
     unit: m
     assumed: true
-    source: 'A2: statutory length L (SOLAS II-1/2.5, Load Line length) approximated by drawing LPP'
+    source: 'A2: statutory length L (SOLAS II-1/2.5, Load Lines length) approximated by drawing LPP'
+    settled_by: approved freeboard calculation / load line certificate stating the Load Lines length
     evidence:
       document: dana-v.pdf
       sha256: 764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d
@@ -78,6 +81,7 @@ facts:
     unit: frame
     assumed: true
     source: 'A3: forwardmost profile WT marker treated as the collision bulkhead'
+    settled_by: structural drawing or class-approved subdivision plan identifying the collision bulkhead
     evidence:
       document: dana-v.pdf
       sha256: 764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d
@@ -99,6 +103,7 @@ facts:
     - 4
     source: Not stated on the GA. The 0-4 m range is a sensitivity assumption, not a measurement; confirm from the lines plan
     note: sensitivity range, not measured
+    settled_by: lines plan or bow profile giving the bulb projection forward of the FP
   drawn_berths:
     value: 38
     unit: persons

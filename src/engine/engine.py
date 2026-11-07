@@ -3,7 +3,9 @@
 Resolves a rule's inputs from a ship file, then evaluates the check exactly (Decimal). An unknown input with a
 range is an interval and an unknown with candidates is a discrete set; the result is PASS (holds for every
 value), FAIL (holds for none) or DEPENDS_ON the variable, with the exact thresholds. Unknown without a
-range -> NEEDS_INPUT. Nothing is ever defaulted.
+range -> NOT_EVALUABLE. A final PASS/FAIL needs every input VERIFIED; if any input is ASSUMED (a placeholder,
+range or candidate set) a result that holds across the whole assumed range is only PROVISIONAL_PASS / PROVISIONAL_FAIL.
+Nothing is ever defaulted.
 """
 import itertools
 import re
@@ -12,7 +14,7 @@ from decimal import Decimal
 
 from src.engine.expr import Interval, evaluate, names, parse, point
 from src.engine.loader import Rule
-from src.engine.model import Conditional, Evidence, Finding, Input, Mode
+from src.engine.model import Conditional, Evidence, Finding, Input, Mode, Provisional
 from src.engine.ship import LENGTH_TO_M, Fact, Ship, ShipError
 
 SAMPLES = 400
@@ -28,7 +30,7 @@ class EngineError(ValueError):
 @dataclass
 class EngineResult:
     rule_id: str
-    outcome: str                     # PASS | FAIL | DEPENDS_ON | NEEDS_INPUT
+    outcome: str      # PASS | FAIL (all inputs verified) | PROVISIONAL_PASS | PROVISIONAL_FAIL | DEPENDS_ON | NOT_EVALUABLE
     finding: Finding
     frame: float | None = None
     thresholds: tuple[float, ...] = ()
@@ -57,7 +59,7 @@ def _resolve(name: str, fact: Fact | None, unit: str | None, overrides: dict) ->
         v = overrides[name]
         base = fact or Fact(source='override')
         fact = Fact(value=v, unit=base.unit, source=f'override {name}={v} (HYPOTHETICAL)', assumed=True,
-                    note='HYPOTHETICAL override supplied at run time')
+                    note='HYPOTHETICAL override supplied at run time', settled_by=base.settled_by)
     if fact is None:
         fact = Fact(source='not present in the ship file')
     if fact.expr:
@@ -336,6 +338,14 @@ def _input_for(ship: Ship, dom: Dom) -> Input:
                  status=dom.status, source=ev, note=dom.fact.note)
 
 
+def _assumed_text(i: Input) -> str:
+    """One line per assumed input; ranges and candidate sets are always shown."""
+    if i.status == 'RANGE':
+        return f'{i.name}: {i.value} ({"assumed candidates" if i.candidates else "assumed range"})'
+    value = f'{i.value:g}' if isinstance(i.value, float) else str(i.value)
+    return f'{i.name} = {value}{" " + i.unit if i.unit and not isinstance(i.value, str) else ""} (assumed)'
+
+
 def check(rule: Rule, ship: Ship, overrides: dict | None = None, mode: Mode | None = None) -> EngineResult:
     overrides = dict(overrides or {})
     mode = mode or ship.mode
@@ -348,14 +358,16 @@ def check(rule: Rule, ship: Ship, overrides: dict | None = None, mode: Mode | No
                   inputs=inputs, evidence=evidence, confidence=min(e.confidence for e in evidence),
                   applicability_reason=rule.applicability, unit=rule.unit,
                   assumptions=tuple(f'{i.name}: {i.note or "assumed"}' for i in inputs if i.status == 'ASSUMED'))
-    blocked = ('ASSUMED', 'MISSING') if mode == 'ASSESSMENT' else ('MISSING',)
-    blocking = tuple(i.name for i in inputs if i.status in blocked)
-    if blocking:
-        what = ', '.join(blocking)
-        return EngineResult(rule.id, 'NEEDS_INPUT', Finding(
-            **common, verdict='NOT_EVALUABLE', missing_inputs=blocking, limit='Not computed',
-            arithmetic=f'Not evaluated: {what} {"is" if len(blocking) == 1 else "are"} '
-                       f'{"missing" if mode == "BENCHMARK" else "missing or only assumed (ASSESSMENT mode)"}.'))
+    missing = tuple(i.name for i in inputs if i.status == 'MISSING')
+    unsettled = tuple(i.name for i in inputs if i.status != 'CONFIRMED')       # ASSUMED, RANGE or MISSING
+    settle = tuple(dict.fromkeys(
+        f'{i.name}: {setup.doms[i.name].fact.settled_by or f"a document stating {i.name}"}' for i in inputs if i.status != 'CONFIRMED'))
+    common['assumptions'] = tuple(f'{i.name}: {i.note or "assumed"}' for i in inputs if i.status in ('ASSUMED', 'RANGE'))
+    common['settle_with'] = settle
+    if missing:
+        return EngineResult(rule.id, 'NOT_EVALUABLE', Finding(
+            **common, verdict='NOT_EVALUABLE', missing_inputs=unsettled, limit='Not computed',
+            arithmetic=f'Not evaluated: {", ".join(missing)} {"is" if len(missing) == 1 else "are"} unknown with no range.'))
 
     discrete = [d for d in setup.doms.values() if d.kind == 'set']
     combos = [dict(zip((d.name for d in discrete), vals)) for vals in itertools.product(*(d.values for d in discrete))] or [{}]
@@ -380,10 +392,15 @@ def check(rule: Rule, ship: Ship, overrides: dict | None = None, mode: Mode | No
             env = dict(first.env, margin=Interval(margin, margin))
             if evaluate(parse(rule.warn.when), env) is True:
                 warnings = (rule.warn.text,)
-        return EngineResult(rule.id, verdict, Finding(
-            **common, verdict=verdict, measured_value=measured, margin=float(margin) if margin is not None else None,
-            limit=limit, arithmetic=f'{limit} -> {verdict}', arithmetic_steps=steps, warnings=warnings,
-            drawing_location=next((i.source for i in inputs if i.source.bbox), None)))
+        figures = dict(measured_value=measured, margin=float(margin) if margin is not None else None, limit=limit,
+                       arithmetic_steps=steps, warnings=warnings,
+                       drawing_location=next((i.source for i in inputs if i.source.bbox), None))
+        if unsettled:
+            assumed = tuple(_assumed_text(i) for i in inputs if i.status in ('ASSUMED', 'RANGE'))
+            return EngineResult(f'{rule.id}', f'PROVISIONAL_{verdict}', Finding(
+                **common, verdict='NOT_EVALUABLE', missing_inputs=unsettled, provisional=Provisional(outcome=verdict, assumed=assumed),
+                arithmetic=f'{limit} -> provisional {verdict} (holds for every value of: {"; ".join(assumed)})', **figures))
+        return EngineResult(rule.id, verdict, Finding(**common, verdict=verdict, arithmetic=f'{limit} -> {verdict}', **figures))
 
     # DEPENDS_ON: find what the result hinges on.
     hinge = None
@@ -412,7 +429,7 @@ def check(rule: Rule, ship: Ship, overrides: dict | None = None, mode: Mode | No
         thresholds = tuple(_native(dom, t) for t in r.thresholds)
     varying = tuple(i.name for i in inputs if i.status == 'RANGE')
     return EngineResult(rule.id, 'DEPENDS_ON', Finding(
-        **common, verdict='NOT_EVALUABLE', measured_value=measured, missing_inputs=varying,
+        **common, verdict='NOT_EVALUABLE', measured_value=measured, missing_inputs=unsettled,
         limit=limit, arithmetic=f'{limit} depends on {", ".join(varying)}: {pass_when}',
         arithmetic_steps=steps,
         conditional=Conditional(variable=variable, unit=unit, pass_when=pass_when, thresholds=thresholds, detail=detail),
@@ -437,7 +454,8 @@ def describe(rule: Rule, ship: Ship, overrides: dict | None = None) -> dict:
     setup = _setup(rule, ship, dict(overrides or {}))
     facts = {}
     for name, d in setup.doms.items():
-        base = {'unit': d.fact.unit, 'factor': float(d.factor), 'source': d.fact.source}
+        base = {'unit': d.fact.unit, 'factor': float(d.factor), 'source': d.fact.source, 'settled_by': d.fact.settled_by,
+                'basis': 'ASSUMED' if d.fact.assumed or d.kind in ('range', 'set') or d.status in ('ASSUMED', 'RANGE') else 'VERIFIED'}
         if d.kind == 'computed':
             facts[name] = {**base, 'kind': 'computed', 'expr': d.fact.expr, 'deps': list(d.deps)}
         elif d.kind == 'fixed' and name == 'frame_zero':
@@ -452,4 +470,7 @@ def describe(rule: Rule, ship: Ship, overrides: dict | None = None) -> dict:
             facts[name] = {**base, 'kind': 'missing'}
         else:
             raise EngineError(f'{name}: only ranges and frame_zero candidates are supported by front ends')
+    for f in facts.values():
+        if f['kind'] == 'computed' and any(facts[d]['basis'] == 'ASSUMED' for d in f['deps']):
+            f['basis'] = 'ASSUMED'
     return facts

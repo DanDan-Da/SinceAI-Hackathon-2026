@@ -14,6 +14,8 @@ input[type=range]{width:100%}button{font:inherit;padding:6px 12px;border:1px sol
 button.on{background:var(--teal);color:#fff}.wrap{position:relative;overflow:auto;border:1px solid var(--line);background:#fff}
 .wrap img{display:block;width:100%;height:auto}.wrap svg{position:absolute;left:0;top:0;width:100%;height:100%;cursor:crosshair}
 .PASS{color:var(--teal);font-weight:650}.FAIL{color:var(--red);font-weight:650}.DEPENDS_ON{color:var(--amber);font-weight:650}
+.prov{font-style:italic;font-weight:500;border:1px dashed currentColor;padding:1px 6px}
+.settle li{margin:4px 0}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;border-bottom:1px solid var(--line);padding:6px 8px}
 tr.sel{background:color-mix(in srgb,var(--teal) 10%,transparent)}code{font:12.5px ui-monospace,monospace;overflow-wrap:anywhere}
 .notice{border-left:4px solid var(--amber);padding:8px 12px;background:color-mix(in srgb,var(--amber) 12%,transparent);font-size:13px}
@@ -29,8 +31,9 @@ tr.sel{background:color-mix(in srgb,var(--teal) 10%,transparent)}code{font:12.5p
 <section><h2>2. Unknown values: drag to explore</h2><div class="grid" id="sliders"></div>
 <p class="muted">Pale band: every position the window can take over the full ranges. Solid band: positions legal for every value in the ranges. Dashed: the window at the sliders.</p></section>
 <section><div class="wrap" id="wrap"><img id="drawing" alt="Rendered drawing" src="__IMAGE__"><svg id="overlay" xmlns="http://www.w3.org/2000/svg"></svg></div></section>
+<section class="settle"><h2>What would settle it</h2><p class="muted" id="assumedHead"></p><ul id="assumed"></ul><p class="muted">Documents that would verify the assumed values:</p><ul id="settle"></ul></section>
 <section><h2>3. Candidate frames</h2><div class="grid"><div><label for="newFrame">Add a frame number</label><input id="newFrame" type="number" step="any"></div><div style="align-self:end"><button id="add">Add</button></div></div>
-<table><thead><tr><th>Frame</th><th>At sliders</th><th>Over the whole ranges</th><th>Engine (Python)</th></tr></thead><tbody id="rows"></tbody></table></section>
+<table><thead><tr><th>Frame</th><th>At the sliders (exploration)</th><th>Over the whole assumed ranges</th><th>Engine (Python)</th></tr></thead><tbody id="rows"></tbody></table></section>
 <section><h2>Arithmetic for the selected frame</h2><div id="detail" class="muted">Select a row.</div></section>
 <section><h2 id="ruleTitle"></h2><p class="muted" id="ruleText"></p></section>
 </main>
@@ -47,6 +50,7 @@ const fmt = (v, d = 3) => (Math.round(v * 10 ** d) / 10 ** d).toString();
 const ctx = () => ({unknown: state.unknown, zero: state.zero});
 const svg = $('overlay'), img = $('drawing');
 const W = () => img.naturalWidth || 1, H = () => img.naturalHeight || 1;
+const ASSUMED = anyAssumed(P);
 const calibrated = () => state.A.px != null && state.B.px != null && state.A.frame != null && state.B.frame != null && state.A.frame !== state.B.frame;
 const px = (f) => state.A.px + (f - state.A.frame) * (state.B.px - state.A.px) / (state.B.frame - state.A.frame);
 const el = (tag, attrs, text) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text) n.textContent = text; return n; };
@@ -55,6 +59,9 @@ $('title').textContent = P.rule.id + ' · ' + P.rule.title + ' · ' + P.ship;
 $('sub').textContent = P.rule.clause + ' · ' + P.status + ' · mode ' + P.mode;
 $('ruleTitle').textContent = P.rule.clause + ' (' + P.rule.edition + ')';
 $('ruleText').textContent = P.rule.applicability + ' ' + P.rule.notes.join(' ');
+$('assumedHead').textContent = ASSUMED ? 'Some inputs are assumed, so no result below is final: PASS and FAIL are only shown as PROVISIONAL, with the ranges used.' : 'Every input is verified.';
+for (const t of P.assumed) { const li = document.createElement('li'); li.textContent = t; $('assumed').appendChild(li); }
+for (const t of P.settle_with) { const li = document.createElement('li'); li.textContent = t; $('settle').appendChild(li); }
 if (P.missing.length) { $('missing').hidden = false; $('missing').textContent = 'Cannot evaluate: the ship file does not give ' + P.missing.join(', ') + '.'; }
 for (const z of P.facts.frame_zero.values) $('zero').add(new Option(z === 'FP' ? 'FP: forward datum, frames increase aft' : 'AP: aft datum, frames increase forward', z));
 $('zeroBox').hidden = P.facts.frame_zero.values.length < 2;
@@ -111,14 +118,14 @@ function draw() {
     }
     for (const f of state.frames) {
       const here = outcomeAt(P, ctx(), f), rob = robustFor(f), eng = P.scan.find((s) => s.frame === f);
-      const hereV = here.ok ? 'PASS' : 'FAIL';
+      const hereV = here.ok ? 'PASS' : 'FAIL', hereL = label(hereV, ASSUMED), robL = label(rob.verdict, ASSUMED);
       if (calibrated()) {
-        svg.appendChild(el('line', {x1: px(f), x2: px(f), y1: 0, y2: H(), stroke: COLORS[rob.verdict], 'stroke-width': 3, 'vector-effect': 'non-scaling-stroke'}));
-        svg.appendChild(el('text', {x: px(f) + 6, y: 60 + (state.frames.indexOf(f) % 5) * Math.max(22, H() / 40), fill: COLORS[rob.verdict], 'font-size': Math.max(18, H() / 45), 'font-weight': 700}, f + ' ' + rob.verdict));
+        svg.appendChild(el('line', {x1: px(f), x2: px(f), y1: 0, y2: H(), stroke: COLORS[rob.verdict], 'stroke-width': 3, 'stroke-dasharray': ASSUMED && rob.verdict !== 'DEPENDS_ON' ? '14 8' : '0', 'vector-effect': 'non-scaling-stroke'}));
+        svg.appendChild(el('text', {x: px(f) + 6, y: 60 + (state.frames.indexOf(f) % 5) * Math.max(22, H() / 40), fill: COLORS[rob.verdict], 'font-size': Math.max(18, H() / 45), 'font-weight': 700}, f + ' ' + label(rob.verdict, ASSUMED).toLowerCase().replace('provisional ', 'prov. ')));
       }
       const tr = document.createElement('tr'); if (state.selected === f) tr.className = 'sel';
       tr.innerHTML = '<td></td><td class="' + hereV + '">' + hereV + ' ' + fmt(here.margin ?? 0) + ' m</td><td class="' + rob.verdict + '">' + rob.verdict + (rob.margin != null ? ' ' + fmt(rob.margin) + ' m' : '') + '</td><td></td>';
-      tr.children[0].textContent = f; tr.children[3].textContent = eng ? eng.outcome + (eng.pass_when ? ': ' + eng.pass_when : '') : '—';
+      tr.children[0].textContent = f; tr.children[3].textContent = eng ? eng.outcome.replace(/_/g, ' ') + (eng.pass_when ? ': ' + eng.pass_when : '') : '—';
       tr.style.cursor = 'pointer'; tr.addEventListener('click', () => { state.selected = f; draw(); });
       rows.appendChild(tr);
     }

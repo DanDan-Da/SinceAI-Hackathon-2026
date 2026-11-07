@@ -79,6 +79,12 @@ class Conditional(StrictModel):
     detail: tuple[str, ...] = ()
 
 
+class Provisional(StrictModel):
+    """The result is the same for every value of the ASSUMED inputs, but it is not settled until they are verified."""
+    outcome: Literal['PASS', 'FAIL']
+    assumed: tuple[str, ...]
+
+
 class Finding(StrictModel):
     rule_id: Nonempty
     verdict: Verdict
@@ -88,6 +94,8 @@ class Finding(StrictModel):
     arithmetic_steps: tuple[str, ...] = ()
     drawing_location: Evidence | None = None
     conditional: Conditional | None = None
+    provisional: Provisional | None = None
+    settle_with: tuple[str, ...] = ()      # what would settle it: the documents that would verify the unsettled inputs
     clause: Nonempty
     rule_edition: Nonempty
     rule_source: Nonempty
@@ -107,6 +115,8 @@ class Finding(StrictModel):
     def gate_on_input_status(self):
         if self.conditional is not None and self.verdict != 'NOT_EVALUABLE':
             raise ValueError('conditional outcome requires verdict NOT_EVALUABLE')
+        if self.provisional is not None and (self.verdict != 'NOT_EVALUABLE' or self.conditional is not None):
+            raise ValueError('provisional outcome requires verdict NOT_EVALUABLE and no conditional')
         # ASSESSMENT: only CONFIRMED required inputs may support a verdict.
         # BENCHMARK: ASSUMED is allowed (labelled), MISSING never is.
         blocked = ('ASSUMED', 'MISSING') if self.mode == 'ASSESSMENT' else ('MISSING',)

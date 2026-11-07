@@ -9,6 +9,7 @@ from pymupdf import FileDataError, EmptyFileError
 
 from src.app.paths import PROJECT_ROOT, work_path
 from src.app.report import write_report
+from src.app.overlay import build_payload, render_html, render_png
 from src.engine.engine import EngineError, check as engine_check, scan as engine_scan
 from src.engine.expr import ExpressionError
 from src.engine.loader import RuleError, load_rules
@@ -114,9 +115,22 @@ def _frames(spec: str) -> range:
     return range(int(lo), int(hi) + 1)
 
 
+def _extras(r) -> list[str]:
+    """Always show the assumed ranges and what would settle the result, for anything that is not a verified verdict."""
+    f = r.finding
+    lines = []
+    if f.provisional:
+        lines.append('  assumed: ' + '; '.join(f.provisional.assumed))
+    elif f.conditional:
+        lines.append('  assumed: ' + '; '.join(f'{i.name}: {i.value}' for i in f.inputs if i.status in ('ASSUMED', 'RANGE')))
+    if f.settle_with:
+        lines.append('  what would settle it: ' + '; '.join(f.settle_with))
+    return lines
+
+
 def _line(r) -> str:
     f = r.finding
-    detail = r.pass_when or ('' if r.outcome in ('PASS', 'FAIL') else f.arithmetic)
+    detail = r.pass_when or ('' if r.outcome in ('PASS', 'FAIL') or r.outcome.startswith('PROVISIONAL') else f.arithmetic)
     margin = '' if f.margin is None else f' margin {f.margin:+.3f} {f.unit or ""}'.rstrip()
     return f'{r.outcome}{margin} {detail}'.rstrip()
 
@@ -128,7 +142,7 @@ def check_ship(ship: Annotated[Path, typer.Option(exists=True, dir_okay=False, h
                set_: Annotated[list[str], typer.Option('--set', help='Override a fact, e.g. bulb_projection=0.2 (native unit).')] = [],
                scan: Annotated[str | None, typer.Option(help='Scan a rule over first:last, e.g. 95:112.')] = None,
                assume_demo_basis: Annotated[bool, typer.Option(help='Run in BENCHMARK mode: assumed inputs may support a verdict.')] = False):
-    """Check a ship file against every rule file. Unknown inputs give DEPENDS_ON / NEEDS_INPUT, never a guess."""
+    """Check a ship file against every rule file. Exit 0 only when every outcome is a verified PASS; unknown or assumed inputs never give a final verdict."""
     try:
         ship_file, ruleset, overrides = load_ship(ship), load_rules(rules), _overrides(set_)
         mode = 'BENCHMARK' if assume_demo_basis else None
@@ -138,12 +152,17 @@ def check_ship(ship: Annotated[Path, typer.Option(exists=True, dir_okay=False, h
                 rows = engine_scan(rule, ship_file, _frames(scan), overrides, mode)
                 for r in rows:
                     typer.echo(f'{rule.id} frame {r.frame} {_line(r)}')
-                safe = [r.frame for r in rows if r.outcome == 'PASS']
-                typer.echo(f'{rule.id} frames safe for every value in the unknown ranges: {", ".join(map(str, safe)) or "none"}')
+                safe = [r.frame for r in rows if r.outcome in ('PASS', 'PROVISIONAL_PASS')]
+                final = all(r.outcome == 'PASS' for r in rows if r.frame in safe)
+                typer.echo(f'{rule.id} frames {"" if final else "provisionally "}safe for every value in the unknown ranges: {", ".join(map(str, safe)) or "none"}')
+                for line in (_extras(rows[0]) if rows else []):
+                    typer.echo(line)
                 results += rows
             else:
                 r = engine_check(rule, ship_file, overrides, mode)
                 typer.echo(f'{rule.id} {_line(r)}')
+                for line in _extras(r):
+                    typer.echo(line)
                 results.append(r)
         output = output_folder(output_dir)
         work_path(output/'findings.json').write_text(
@@ -151,10 +170,46 @@ def check_ship(ship: Annotated[Path, typer.Option(exists=True, dir_okay=False, h
     except (OSError, ValueError, ShipError, RuleError, EngineError, ExpressionError) as exc:
         invalid(exc)
     outcomes = {r.outcome for r in results}
-    if 'FAIL' in outcomes:
+    if outcomes & {'FAIL', 'PROVISIONAL_FAIL'}:
         raise typer.Exit(1)
-    if outcomes & {'NEEDS_INPUT', 'DEPENDS_ON'}:
+    if outcomes - {'PASS'}:          # provisional pass, depends on, not evaluable: nothing is settled
         raise typer.Exit(2)
+
+
+@app.command()
+def overlay(ship: Annotated[Path, typer.Option(exists=True, dir_okay=False, help='Ship file (YAML).')],
+            pdf: Annotated[Path, typer.Option(exists=True, dir_okay=False, help='Drawing to draw on.')],
+            rules: Annotated[Path, typer.Option(help='Folder of rule files (YAML).')] = PROJECT_ROOT / 'rules',
+            rule: Annotated[str | None, typer.Option(help='Rule id; default: the first rule that declares an overlay.')] = None,
+            page: Annotated[int, typer.Option(help='PDF page, 1-based.')] = 1,
+            clip: Annotated[str | None, typer.Option(help='Crop in PDF points: x0,y0,x1,y1.')] = None,
+            frames: Annotated[str | None, typer.Option(help='Candidate frames, e.g. 4,5,7 (default: around the ship file value).')] = None,
+            output_dir: Annotated[Path, typer.Option(help='Output inside work/.')] = Path('work/overlay'),
+            assume_demo_basis: Annotated[bool, typer.Option(help='BENCHMARK mode for the engine column.')] = False):
+    """Write overlay.html: click two known frames on the drawing and the rule's window is drawn on it."""
+    try:
+        ship_file, ruleset = load_ship(ship), load_rules(rules)
+        chosen = ruleset.get(rule) if rule else next((r for r in ruleset.values() if r.overlay), None)
+        if chosen is None or not chosen.overlay:
+            raise ValueError(f'No rule with an overlay{f" named {rule}" if rule else ""} in {rules}')
+        box = tuple(float(v) for v in clip.split(',')) if clip else None
+        if box is not None and len(box) != 4:
+            raise ValueError('--clip expects x0,y0,x1,y1')
+        if frames:
+            candidates = [int(v) for v in frames.split(',')]
+        else:
+            fact = ship_file.get(chosen.scan_input)
+            if fact is None or not isinstance(fact.value, (int, float)):
+                raise ValueError(f'The ship file has no value for {chosen.scan_input}: pass --frames')
+            candidates = [int(fact.value) + d for d in range(-3, 4)]
+        mode = 'BENCHMARK' if assume_demo_basis else None
+        payload = build_payload(chosen, ship_file, candidates, mode=mode)
+        png = render_png(pdf, page, box)
+        output = output_folder(output_dir)
+        work_path(output/'overlay.html').write_text(render_html(payload, png), encoding='utf-8')
+        typer.echo(f'Overlay: {output / "overlay.html"}')
+    except (OSError, ValueError, IndexError, ShipError, RuleError, EngineError, ExpressionError, FileDataError, EmptyFileError, RuntimeError) as exc:
+        invalid(exc)
 
 
 @app.command()

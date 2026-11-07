@@ -188,15 +188,16 @@ def test_check_ship_reports_depends_on_x_and_writes_findings(output_dir):
 
 def test_check_ship_with_a_known_projection_decides(output_dir):
     ok = run_ship(output_dir, '--assume-demo-basis', '--set', 'bulb_projection=0')
-    assert ok.exit_code == 0, ok.output
+    assert ok.exit_code == 2, ok.output                      # decided on assumed inputs: PROVISIONAL_PASS, nothing settled
+    assert 'PROVISIONAL_PASS' in ok.output
     assert json.loads((output_dir/'findings.json').read_text(encoding='utf-8'))[0]['margin'] == .17
     bad = run_ship(output_dir, '--assume-demo-basis', '--set', 'bulb_projection=2.1')
-    assert bad.exit_code == 1 and 'FAIL' in bad.output
+    assert bad.exit_code == 1 and 'PROVISIONAL_FAIL' in bad.output
 
 
-def test_check_ship_default_is_assessment_and_refuses_assumed_inputs(output_dir):
+def test_check_ship_default_is_assessment_and_is_never_final_on_assumed_inputs(output_dir):
     result = run_ship(output_dir)
-    assert result.exit_code == 2 and 'NEEDS_INPUT' in result.output
+    assert result.exit_code == 2 and 'DEPENDS_ON' in result.output
     assert 'statutory_length' in result.output
 
 
@@ -214,3 +215,34 @@ def test_check_ship_rejects_bad_input_explicitly(output_dir, tmp_path):
     assert bad.exit_code == 2 and 'Cannot evaluate:' in bad.output
     missing = CliRunner().invoke(cli(), ['check-ship', '--ship', str(tmp_path/'none.yaml'), '--output-dir', str(output_dir)])
     assert missing.exit_code == 2
+
+
+# --- overlay command ---
+
+DANA_CLIP = '0,0,2384,820'
+
+
+def run_overlay(output_dir, *extra, ship='ships/dana-v.yaml', pdf='data/samples/dana-v.pdf'):
+    return CliRunner().invoke(cli(), ['overlay', '--ship', str(ROOT / ship), '--pdf', str(ROOT / pdf),
+                                      '--output-dir', str(output_dir), *extra])
+
+
+def test_overlay_command_writes_a_self_contained_page(output_dir):
+    result = run_overlay(output_dir, '--clip', DANA_CLIP, '--assume-demo-basis', '--frames', '101,102,104')
+    assert result.exit_code == 0, result.output
+    html = (output_dir/'overlay.html').read_text(encoding='utf-8')
+    assert 'data:image/png;base64,' in html and '"frames": [101, 102, 104]' in html
+    assert '<script src=' not in html and '<link ' not in html
+
+
+def test_overlay_defaults_to_frames_around_the_ships_own_bulkhead(output_dir):
+    result = run_overlay(output_dir, '--clip', DANA_CLIP, '--assume-demo-basis')
+    assert result.exit_code == 0, result.output
+    assert '"frames": [99, 100, 101, 102, 103, 104, 105]' in (output_dir/'overlay.html').read_text(encoding='utf-8')
+
+
+def test_overlay_rejects_bad_input_explicitly(output_dir):
+    assert run_overlay(output_dir, '--clip', '1,2,3').exit_code == 2
+    assert run_overlay(output_dir, '--frames', 'a,b').exit_code == 2
+    assert run_overlay(output_dir, '--rule', 'R99').exit_code == 2
+    assert run_overlay(output_dir, '--page', '9').exit_code == 2

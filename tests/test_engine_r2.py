@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.outcome import core
 from src.engine.engine import check
 from src.engine.loader import load_rules
 from src.engine.rules.r2 import evaluate as python_r2
@@ -27,7 +28,7 @@ def dana():
 def test_dana_v_passes_in_assessment_mode_like_the_python_rule(r2, dana):
     r = check(r2, dana)
     oracle = python_r2(ACC)
-    assert r.outcome == 'PASS' and r.finding.mode == 'ASSESSMENT'
+    assert core(r.outcome) == 'PASS' and r.finding.mode == 'ASSESSMENT'
     assert r.finding.measured_value == oracle.measured_value == 38
     assert r.finding.margin == oracle.margin == 0
     assert r.finding.unit == 'persons'
@@ -38,7 +39,7 @@ def test_dana_v_passes_in_assessment_mode_like_the_python_rule(r2, dana):
 @pytest.mark.parametrize('fact,value', [('title_block_persons', 37), ('sp_suffix', 40), ('breakdown_total', 36), ('drawn_berths', 39)])
 def test_any_disagreeing_source_fails_with_the_size_of_the_gap(r2, dana, fact, value):
     r = check(r2, dana, overrides={fact: value}, mode='BENCHMARK')
-    assert r.outcome == 'FAIL'
+    assert core(r.outcome) == 'FAIL'
     assert r.finding.margin == pytest.approx(-abs(38 - value))
 
 
@@ -50,4 +51,4 @@ def test_missing_fact_needs_input_and_is_named(r2, dana):
     path.parent.mkdir(exist_ok=True)
     path.write_text(yaml.safe_dump(data), encoding='utf-8')
     r = check(r2, load_ship(path))
-    assert r.outcome == 'NEEDS_INPUT' and r.finding.missing_inputs == ('sp_suffix',)
+    assert r.outcome == 'NOT_EVALUABLE' and r.finding.missing_inputs == ('sp_suffix',)

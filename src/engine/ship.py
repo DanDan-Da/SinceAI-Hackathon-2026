@@ -26,6 +26,7 @@ class Fact(StrictModel):
     evidence: Evidence | None = None
     assumed: bool = False
     note: str | None = None
+    settled_by: str | None = None    # the document that would verify this fact (shown as "what would settle it")
     expr: str | None = None      # computed fact: an expression over other facts (metres), e.g. bulb tip minus FP offset
 
     @field_validator('value', mode='before')
