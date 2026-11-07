@@ -20,6 +20,8 @@ py -3.12 -m venv .venv
 
 In PowerShell, open the report with `Invoke-Item .\work\demo\report.html`, or double-click it in File Explorer. No activation script, execution-policy change, Git Bash or WSL is needed. See [Windows commands and troubleshooting](docs/WINDOWS.md) for tests, extraction and the hypothetical FAIL demo.
 
+Windows test run: `.\.venv\Scripts\python.exe -m pytest tests -q`. The optional `.sh` maintenance scripts (for example `scripts/verify_designs.sh`) are not needed by the app; run them from **Git Bash**: `bash scripts/verify_designs.sh`.
+
 ### macOS / Linux
 
 ```sh
