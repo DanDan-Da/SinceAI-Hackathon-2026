@@ -1,0 +1,32 @@
+# R1: collision bulkhead position. Rules are data: no ship or frame numbers here.
+id: R1
+title: Collision bulkhead position
+kind: expression
+clause: "SOLAS II-1/12.1-12.2"
+edition: "MSC.216(82) (2006), UK TS 51/2025 reproduction"
+source_ids: [SOLAS-R1, SOLAS-R1-12.2]
+applicability: >-
+  BENCHMARK ONLY: the historical SOLAS II-1/12.1 window is assumed applicable; vessel statutory
+  applicability, statutory length and the governing edition are unverified.
+source_text: >-
+  The collision bulkhead must be at least min(0.05 L, 10 m) and at most max(0.08 L, 0.05 L + 3 m) aft of the
+  reference point; with a below-water extension forward of the FP (e.g. a bulb) the reference point is the
+  smallest of x/2, 0.015 L or 3 m forward of the FP (paraphrase; see rules/SOURCES.md).
+inputs:
+  - {name: L,   fact: statutory_length, unit: m}
+  - {name: x,   fact: bulb_projection,  unit: m}
+  - {name: sp,  fact: frame_spacing,    unit: m}
+  - {name: pos, from_frame: collision_bulkhead_frame}   # metres aft of the FP, via the ship's frame datum
+derived:
+  d:       "min(x / 2, 0.015 * L, 3.0)"
+  min_pos: "min(0.05 * L, 10) - d"
+  max_pos: "max(0.08 * L, 0.05 * L + 3.0) - d"
+check:  "min_pos <= pos <= max_pos"
+margin: "min(pos - min_pos, max_pos - pos)"
+warn:
+  when: "margin < sp / 2"
+  text: "Low margin: less than half a frame spacing."
+scan_input: collision_bulkhead_frame
+notes:
+  - "Limits are inclusive. 12.2 applies only when part of the ship below the waterline extends forward of the FP."
+  - "Not checked: watertightness, vertical extent (12.6), openings, Administration exceptions, later amendments."

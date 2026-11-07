@@ -1,0 +1,12 @@
+# ILLUSTRATIVE - unverified numbers. Test fixture, not a real ship.
+ship: ILLUSTRATIVE-M-AP
+status: "ILLUSTRATIVE - unverified numbers"
+mode: BENCHMARK
+settings:
+  frame_zero:    {value: AP, source: "fixture: frame 0 at the aft perpendicular", assumed: true}
+  frame_spacing: {value: 0.60, unit: m, source: "fixture", assumed: true}
+  ap_to_fp:      {value: 67.40, unit: m, source: "fixture: AP to FP distance", assumed: true}
+facts:
+  statutory_length:         {value: 67.40, unit: m, source: "fixture: statutory length L", assumed: true}
+  collision_bulkhead_frame: {value: 102, unit: frame, source: "fixture", assumed: true}
+  bulb_projection:          {value: unknown, unit: m, range: [0, 4], source: "fixture: bulb projection not stated; plausible 0-4 m"}

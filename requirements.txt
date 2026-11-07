@@ -27,6 +27,8 @@ pygments==2.21.0
 pymupdf==1.28.2
     # via sinceai-hackathon-2026
 pytest==9.2.0
+pyyaml==6.0.3
+    # via sinceai-hackathon-2026
 rich==15.0.0
     # via typer
 shellingham==1.5.4
