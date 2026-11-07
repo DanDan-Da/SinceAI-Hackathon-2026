@@ -146,3 +146,45 @@ def test_v2_fields_round_trip_through_json():
     assert restored == result
     assert restored.inputs[1].status == 'ASSUMED'
     assert restored.drawing_location.frame == 102
+
+
+# --- Finding v2.1: RANGE inputs, conditional outcome, located-or-noted user input ---
+
+def test_user_input_evidence_may_be_a_note_without_drawing_location():
+    m = models()
+    ev = m.Evidence(document='ships/x.yaml', sha256='b' * 64, page=1, method='user_input',
+                    quote='Meyer, Sat 10:30')
+    assert ev.bbox is None and ev.frame is None
+    with pytest.raises(ValidationError):
+        m.Evidence(document='ships/x.yaml', sha256='b' * 64, page=1, method='user_input')
+
+
+def range_input(m, name='bulb_projection'):
+    return m.Input(name=name, value='0..4 m', unit='m', status='RANGE', range=(0.0, 4.0),
+                   source=evidence(m))
+
+
+def test_range_input_needs_a_range_or_candidates_and_a_source():
+    m = models()
+    with pytest.raises(ValidationError):
+        m.Input(name='x', value='?', status='RANGE', source=evidence(m))
+    with pytest.raises(ValidationError):
+        m.Input(name='x', value='0..4', status='RANGE', range=(0.0, 4.0))
+    ok = m.Input(name='frame_zero', value='AP|FP', status='RANGE', candidates=('AP', 'FP'),
+                 source=evidence(m))
+    assert ok.candidates == ('AP', 'FP')
+
+
+def test_range_input_does_not_block_a_verdict_proven_over_the_whole_range():
+    m = models()
+    assert finding(m, inputs=(confirmed(m), range_input(m))).verdict == 'PASS'
+
+
+def test_conditional_outcome_round_trips_and_only_goes_with_not_evaluable():
+    m = models()
+    cond = m.Conditional(variable='bulb_projection', unit='m', pass_when='passes only if x <= 0.34 m',
+                         thresholds=(0.34,))
+    r = finding(m, verdict='NOT_EVALUABLE', measured_value=None, inputs=(range_input(m),), conditional=cond)
+    assert m.Finding.model_validate_json(r.model_dump_json()).conditional.thresholds == (0.34,)
+    with pytest.raises(ValidationError, match='conditional'):
+        finding(m, verdict='PASS', conditional=cond)

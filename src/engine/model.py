@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 Verdict = Literal['PASS', 'FAIL', 'WARN', 'NOT_APPLICABLE', 'NOT_EVALUABLE']
 Mode = Literal['ASSESSMENT', 'BENCHMARK']
-InputStatus = Literal['CONFIRMED', 'ASSUMED', 'MISSING']
+InputStatus = Literal['CONFIRMED', 'ASSUMED', 'MISSING', 'RANGE']
 Nonempty = Annotated[str, Field(min_length=1)]
 BBox = tuple[float, float, float, float]
 
@@ -26,7 +26,11 @@ class Evidence(StrictModel):
 
     @model_validator(mode='after')
     def require_grounding(self):
-        if self.bbox is None and self.frame is None:
+        if self.method == 'user_input':
+            # Hand-entered facts may cite a note ("Meyer, Sat 10:30") instead of a drawing location.
+            if self.bbox is None and self.frame is None and not self.quote:
+                raise ValueError('user_input evidence needs a note, bbox or frame')
+        elif self.bbox is None and self.frame is None:
             raise ValueError('Evidence needs a drawing bbox or frame')
         if self.bbox is not None:
             x0, y0, x1, y1 = self.bbox
@@ -47,9 +51,16 @@ class Input(StrictModel):
     required: bool = True
     source: Evidence | None = None
     note: str | None = None
+    range: tuple[float, float] | None = None
+    candidates: tuple[str, ...] | None = None
 
     @model_validator(mode='after')
     def status_matches_value(self):
+        if self.status == 'RANGE':
+            # Unknown but bounded: a verdict is only valid if it holds across the whole range/candidate set.
+            if self.source is None or (self.range is None and not self.candidates):
+                raise ValueError(f'RANGE input {self.name!r} needs a source and a range or candidates')
+            return self
         if self.status == 'CONFIRMED' and (self.source is None or self.value is None):
             raise ValueError(f'CONFIRMED input {self.name!r} needs a value and a source')
         if self.status == 'ASSUMED' and self.value is None:
@@ -57,6 +68,15 @@ class Input(StrictModel):
         if self.status == 'MISSING' and self.value is not None:
             raise ValueError(f'MISSING input {self.name!r} cannot carry a value')
         return self
+
+
+class Conditional(StrictModel):
+    """A result that depends on an unknown input: where it flips, in plain words."""
+    variable: Nonempty
+    unit: str | None = None
+    pass_when: Nonempty
+    thresholds: tuple[float, ...] = ()
+    detail: tuple[str, ...] = ()
 
 
 class Finding(StrictModel):
@@ -67,6 +87,7 @@ class Finding(StrictModel):
     missing_inputs: tuple[str, ...] = ()
     arithmetic_steps: tuple[str, ...] = ()
     drawing_location: Evidence | None = None
+    conditional: Conditional | None = None
     clause: Nonempty
     rule_edition: Nonempty
     rule_source: Nonempty
@@ -84,6 +105,8 @@ class Finding(StrictModel):
 
     @model_validator(mode='after')
     def gate_on_input_status(self):
+        if self.conditional is not None and self.verdict != 'NOT_EVALUABLE':
+            raise ValueError('conditional outcome requires verdict NOT_EVALUABLE')
         # ASSESSMENT: only CONFIRMED required inputs may support a verdict.
         # BENCHMARK: ASSUMED is allowed (labelled), MISSING never is.
         blocked = ('ASSUMED', 'MISSING') if self.mode == 'ASSESSMENT' else ('MISSING',)
