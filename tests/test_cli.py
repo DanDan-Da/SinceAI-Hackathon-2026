@@ -206,7 +206,7 @@ def test_check_ship_scan_lists_every_frame(output_dir):
     lines = {int(l.split()[2]): l for l in result.output.splitlines() if l.startswith('R1 frame ')}
     assert sorted(lines) == list(range(101, 113))
     assert 'PASS' in lines[104] and 'FAIL' in lines[101] and 'x <= 1.54 m' in lines[103]
-    assert 'safe for every x' in result.output and '104, 105, 106' in result.output
+    assert 'safe for every value in the unknown ranges' in result.output and '104, 105, 106' in result.output
 
 
 def test_check_ship_rejects_bad_input_explicitly(output_dir, tmp_path):

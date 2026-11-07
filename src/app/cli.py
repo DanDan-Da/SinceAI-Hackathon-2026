@@ -139,7 +139,7 @@ def check_ship(ship: Annotated[Path, typer.Option(exists=True, dir_okay=False, h
                 for r in rows:
                     typer.echo(f'{rule.id} frame {r.frame} {_line(r)}')
                 safe = [r.frame for r in rows if r.outcome == 'PASS']
-                typer.echo(f'{rule.id} frames safe for every x in range: {", ".join(map(str, safe)) or "none"}')
+                typer.echo(f'{rule.id} frames safe for every value in the unknown ranges: {", ".join(map(str, safe)) or "none"}')
                 results += rows
             else:
                 r = engine_check(rule, ship_file, overrides, mode)
