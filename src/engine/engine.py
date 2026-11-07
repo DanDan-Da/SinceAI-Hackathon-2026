@@ -17,6 +17,7 @@ from src.engine.ship import LENGTH_TO_M, Fact, Ship, ShipError
 
 SAMPLES = 400
 BISECTIONS = 90
+NANOMETRE = Decimal('1e-9')    # positions are resolved to 1 nm: absorbs binary-float noise in frame inputs
 
 
 class EngineError(ValueError):
@@ -120,6 +121,10 @@ def _setup(rule: Rule, ship: Ship, overrides: dict) -> Setup:
     return Setup(rule, doms, inputs, frames, order)
 
 
+def _nm(v: Interval) -> Interval:
+    return Interval(v.lo.quantize(NANOMETRE), v.hi.quantize(NANOMETRE))
+
+
 def _box_eval(setup: Setup, assign: dict, box: dict[str, Interval]):
     """Evaluate derived values, check and margin for one discrete assignment and one continuous box."""
     def iv(dom: Dom) -> Interval:
@@ -136,11 +141,11 @@ def _box_eval(setup: Setup, assign: dict, box: dict[str, Interval]):
         f, sp = iv(setup.doms[fact_name]), iv(setup.doms['frame_spacing'])
         fz = assign.get('frame_zero') or setup.doms['frame_zero'].values[0]
         if fz == 'FP':
-            env[var] = f * sp
+            env[var] = _nm(f * sp)
             steps.append(f'{var} = frame {f} * frame_spacing {sp} m = {env[var]} m aft of the FP (frame 0 at the FP)')
         else:
             ap = iv(setup.doms['ap_to_fp'])
-            env[var] = ap - f * sp
+            env[var] = _nm(ap - f * sp)
             steps.append(f'{var} = ap_to_fp {ap} m - frame {f} * frame_spacing {sp} m = {env[var]} m aft of the FP (frame 0 at the AP)')
     for name, text in setup.rule.derived.items():
         env[name] = evaluate(parse(text), env)
