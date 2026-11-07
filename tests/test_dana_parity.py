@@ -7,11 +7,13 @@ import pytest
 from src.engine.engine import check
 from src.engine.loader import load_rules
 from src.engine.rules.r1 import evaluate as python_r1
+from src.extract.dana_accommodation import DanaAccommodation
 from src.extract.dana_ship import dana_ship_text
 from src.extract.dana_v import DanaDrawing
 from src.engine.ship import load_ship
 
 ROOT = Path(__file__).parents[1]
+ACC = DanaAccommodation.model_validate(json.loads((ROOT / 'data/extracted/dana-v-accommodation.json').read_text(encoding='utf-8')))
 DRAWING = DanaDrawing.model_validate(json.loads((ROOT / 'data/extracted/dana-v.json').read_text(encoding='utf-8')))
 
 
@@ -26,7 +28,7 @@ def dana():
 
 
 def test_committed_ship_file_is_exactly_what_the_extractor_regenerates():
-    assert (ROOT / 'ships/dana-v.yaml').read_text(encoding='utf-8') == dana_ship_text(DRAWING)
+    assert (ROOT / 'ships/dana-v.yaml').read_text(encoding='utf-8') == dana_ship_text(DRAWING, ACC)
 
 
 @pytest.mark.parametrize('frame', range(95, 114))

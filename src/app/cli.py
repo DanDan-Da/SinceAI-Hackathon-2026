@@ -117,7 +117,7 @@ def _frames(spec: str) -> range:
 def _line(r) -> str:
     f = r.finding
     detail = r.pass_when or ('' if r.outcome in ('PASS', 'FAIL') else f.arithmetic)
-    margin = '' if f.margin is None else f' margin {f.margin:+.3f} m'
+    margin = '' if f.margin is None else f' margin {f.margin:+.3f} {f.unit or ""}'.rstrip()
     return f'{r.outcome}{margin} {detail}'.rstrip()
 
 

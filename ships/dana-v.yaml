@@ -99,3 +99,68 @@ facts:
     - 4
     source: Not stated on the GA. The 0-4 m range is a sensitivity assumption, not a measurement; confirm from the lines plan
     note: sensitivity range, not measured
+  drawn_berths:
+    value: 38
+    unit: persons
+    source: 18 labels "1 PERS." + 10 labels "2 PERS." (28 cabins); evidence points at the first label
+    evidence:
+      document: dana-v.pdf
+      sha256: 764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d
+      page: 1
+      bbox:
+      - 1500.47998046875
+      - 1241.8074951171875
+      - 1525.791259765625
+      - 1248.4075927734375
+      method: text
+      quote: 1 PERS.
+      confidence: 0.95
+  title_block_persons:
+    value: 38
+    unit: persons
+    source: 'title block: ACCOMMODATION FOR N PERSONS'
+    evidence:
+      document: dana-v.pdf
+      sha256: 764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d
+      page: 1
+      bbox:
+      - 1872.3599853515625
+      - 3004.817626953125
+      - 2091.356201171875
+      - 3016.945068359375
+      method: text
+      quote: ACCOMMODATION FOR 38 PERSONS
+      confidence: 0.95
+  sp_suffix:
+    value: 38
+    unit: persons
+    source: class notation SPN = total persons aboard (BV NR467 Pt A, July 2026, Ch 1 Sec 2 4.16.4, reported by the project
+      owner)
+    evidence:
+      document: dana-v.pdf
+      sha256: 764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d
+      page: 1
+      bbox:
+      - 1972.469970703125
+      - 2911.373046875
+      - 2295.337158203125
+      - 2924.094970703125
+      method: text
+      quote: I  X   HULL  X  MACH, Special Service/Research Vessel SP38,
+      confidence: 0.95
+  breakdown_total:
+    value: 38
+    unit: persons
+    source: 'title-block cabin breakdown: shelter 6 single; shelter 10 double; forecastle 12 single'
+    evidence:
+      document: dana-v.pdf
+      sha256: 764dfabfedfb37e6bf6bc3623a3e8434ad624d3d3601d2f982bb914f9d489c9d
+      page: 1
+      bbox:
+      - 1871.7899169921875
+      - 3019.457763671875
+      - 2178.2578125
+      - 3031.585205078125
+      method: text
+      quote: 'SHELTER DECK: 6 SINGLE AND 10 DOUBLE CABINS'
+      confidence: 0.95

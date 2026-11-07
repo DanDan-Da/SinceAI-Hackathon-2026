@@ -274,7 +274,7 @@ def check(rule: Rule, ship: Ship, overrides: dict | None = None, mode: Mode | No
     common = dict(rule_id=rule.id, clause=rule.clause, rule_edition=rule.edition,
                   rule_source=','.join(rule.source_ids), source_grade=rule.source_grade, mode=mode,
                   inputs=inputs, evidence=evidence, confidence=min(e.confidence for e in evidence),
-                  applicability_reason=rule.applicability, unit='m',
+                  applicability_reason=rule.applicability, unit=rule.unit,
                   assumptions=tuple(f'{i.name}: {i.note or "assumed"}' for i in inputs if i.status == 'ASSUMED'))
     blocked = ('ASSUMED', 'MISSING') if mode == 'ASSESSMENT' else ('MISSING',)
     blocking = tuple(i.name for i in inputs if i.status in blocked)
@@ -294,8 +294,10 @@ def check(rule: Rule, ship: Ship, overrides: dict | None = None, mode: Mode | No
              for d in doms if d.kind == 'fixed' and d.fact.unit in LENGTH_TO_M and d.fact.unit != 'm'
              and not isinstance(d.fact.value, str)]
     steps = tuple(scale) + tuple(first.steps)
-    pos = next((first.env[v] for v in setup.frame_inputs if first.env[v].is_point), None)
-    measured = float(pos.lo) if pos is not None and len(results) == 1 else None
+    measured = None
+    if rule.measured and len(results) == 1:
+        value = evaluate(parse(rule.measured), first.env)
+        measured = float(value.lo) if value.is_point else None
     limit = _render(rule.check, first.env)
     if states in ({'PASS'}, {'FAIL'}):
         verdict = states.pop()

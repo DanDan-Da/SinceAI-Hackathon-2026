@@ -1,0 +1,24 @@
+# R2: accommodation consistency. A project-defined internal consistency check, not a regulatory requirement.
+id: R2
+title: Accommodation consistency
+kind: expression
+unit: persons
+clause: "R2 consistency specification v1"
+edition: "R2 consistency spec v1; SP suffix per BV NR467 Part A (July 2026) Ch 1 Sec 2 4.16.4"
+source_ids: [R2-SPEC-v1, BV-NR467-SP]
+applicability: >-
+  Internal consistency of information stated on the drawing; applies to any drawing that states persons.
+  Not a regulatory requirement: a FAIL means inconsistent stated information, not a SOLAS or class violation.
+source_text: >-
+  Persons counted from the drawn PERS. labels, the title-block "accommodation for N persons", the SP suffix
+  of the class notation (total persons aboard) and the title-block cabin breakdown must all agree.
+inputs:
+  - {name: drawn,     fact: drawn_berths,        unit: persons}
+  - {name: title,     fact: title_block_persons, unit: persons}
+  - {name: spn,       fact: sp_suffix,           unit: persons}
+  - {name: breakdown, fact: breakdown_total,     unit: persons}
+check:    "drawn == title == spn == breakdown"
+measured: "drawn"
+margin:   "-(max(drawn, title, spn, breakdown) - min(drawn, title, spn, breakdown))"
+notes:
+  - "margin is minus the largest difference between the four sources (0 when they agree)."

@@ -45,6 +45,8 @@ class Rule(StrictModel):
     derived: dict[str, str] = {}
     check: Nonempty
     margin: str | None = None
+    measured: str | None = None
+    unit: str = 'm'
     warn: Warn | None = None
     scan_input: str | None = None
     notes: tuple[str, ...] = ()
@@ -82,7 +84,7 @@ def load_rule(path: Path, sources: dict[str, str]) -> Rule:
             if unresolved:
                 raise RuleError(f'{rule.id}: {label} uses undefined names {sorted(unresolved)}')
             known.add(label.removeprefix('derived '))
-        for label, text, extra in (('check', rule.check, set()), ('margin', rule.margin, set()),
+        for label, text, extra in (('check', rule.check, set()), ('margin', rule.margin, set()), ('measured', rule.measured, set()),
                                    ('warn.when', rule.warn.when if rule.warn else None, {'margin'})):
             if text is None:
                 continue
